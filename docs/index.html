@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="description" content="ヘルスコネクトの睡眠データをもとに、今夜の推奨就寝時刻・消灯目安・睡眠負債を確認できるモバイル向けダッシュボード" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>睡眠アドバイス — 今夜の就寝ガイド</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <img src="./icon.svg" alt="" class="brand-icon" width="28" height="28" />
+        <div>
+          <h1 class="brand-title">睡眠アドバイス</h1>
+          <p class="brand-subtitle" id="header-date">読み込み中…</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        id="btn-refresh"
+        class="icon-button"
+        aria-label="最新データを再読み込み"
+        title="再読み込み"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+          <polyline points="21 3 21 9 15 9" />
+        </svg>
+      </button>
+    </header>
+
+    <main class="main-content">
+      <!-- Unsynced Alert Banner -->
+      <section id="unsynced-banner" class="alert-banner hidden" role="status" aria-live="polite">
+        <div class="alert-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+        </div>
+        <div class="alert-body">
+          <p class="alert-title">睡眠データが未同期です</p>
+          <p class="alert-text" id="unsynced-reason-text">直近の記録が見つかりませんでした。</p>
+        </div>
+      </section>
+
+      <!-- Hero Card: Tonight's Recommended Bedtime -->
+      <section id="hero-card" class="card hero-card" aria-labelledby="hero-heading">
+        <div class="card-top-row">
+          <h2 id="hero-heading" class="section-label">今夜の推奨就寝時刻</h2>
+          <span id="status-badge" class="status-badge">--</span>
+        </div>
+
+        <div class="bedtime-display">
+          <span id="rec-bedtime" class="bedtime-value">--:--</span>
+          <span class="bedtime-suffix">までに就寝</span>
+        </div>
+
+        <p id="status-comment" class="hero-comment">データを読み込んでいます…</p>
+
+        <div class="hero-metrics" role="list">
+          <div class="hero-metric" role="listitem">
+            <span class="metric-label">消灯目安</span>
+            <span id="rec-wind-down" class="metric-value accent-amber">--:--</span>
+            <span class="metric-sub">スマホ終了</span>
+          </div>
+          <div class="hero-metric" role="listitem">
+            <span class="metric-label">
+              目標起床
+              <span id="rec-wake-kind" class="day-kind-tag">平日</span>
+            </span>
+            <span id="rec-wake-time" class="metric-value">--:--</span>
+            <span class="metric-sub">明朝の予定</span>
+          </div>
+          <div class="hero-metric" role="listitem">
+            <span class="metric-label">推奨睡眠</span>
+            <span id="rec-sleep-duration" class="metric-value">--</span>
+            <span id="rec-sleep-adjust" class="metric-sub"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Latest Sleep Summary Card -->
+      <section id="latest-card" class="card" aria-labelledby="latest-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="latest-heading" class="card-title">最新の睡眠サマリー</h2>
+            <p id="latest-meta" class="card-subtitle">--</p>
+          </div>
+          <div id="latest-stars" class="star-rating" aria-label="睡眠評価"></div>
+        </div>
+
+        <div id="latest-body" class="summary-grid">
+          <div class="summary-cell">
+            <span class="cell-label">実睡眠時間</span>
+            <span id="latest-duration" class="cell-value large">--</span>
+          </div>
+          <div class="summary-cell">
+            <span class="cell-label">目標達成率</span>
+            <span id="latest-achievement" class="cell-value large">--%</span>
+            <div class="progress-track" aria-hidden="true">
+              <div id="achievement-fill" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="summary-cell">
+            <span class="cell-label" id="debt-label">直近3日間の睡眠負債</span>
+            <span id="debt-total" class="cell-value">--</span>
+          </div>
+          <div class="summary-cell">
+            <span class="cell-label">深い睡眠率</span>
+            <span id="latest-deep-ratio" class="cell-value">--</span>
+          </div>
+        </div>
+
+        <p id="latest-empty" class="empty-note hidden">
+          直近の睡眠記録がないため、最新のサマリーは表示できません。
+        </p>
+      </section>
+
+      <!-- Sleep Stages Breakdown Card -->
+      <section id="stages-card" class="card" aria-labelledby="stages-heading">
+        <div class="card-header compact">
+          <h2 id="stages-heading" class="card-title">睡眠ステージ内訳</h2>
+          <span id="stages-total-label" class="card-subtitle">--</span>
+        </div>
+
+        <div id="stages-content">
+          <div id="stage-bar" class="stage-bar" role="img" aria-label="睡眠ステージ構成比">
+            <div id="bar-deep" class="stage-seg seg-deep" style="width: 0%"></div>
+            <div id="bar-light" class="stage-seg seg-light" style="width: 0%"></div>
+            <div id="bar-rem" class="stage-seg seg-rem" style="width: 0%"></div>
+            <div id="bar-awake" class="stage-seg seg-awake" style="width: 0%"></div>
+          </div>
+
+          <div class="stage-legend">
+            <div class="stage-item">
+              <span class="stage-dot dot-deep" aria-hidden="true"></span>
+              <div class="stage-info">
+                <span class="stage-name">深い睡眠</span>
+                <span id="stage-deep-val" class="stage-val">--</span>
+              </div>
+            </div>
+            <div class="stage-item">
+              <span class="stage-dot dot-light" aria-hidden="true"></span>
+              <div class="stage-info">
+                <span class="stage-name">浅い睡眠</span>
+                <span id="stage-light-val" class="stage-val">--</span>
+              </div>
+            </div>
+            <div class="stage-item">
+              <span class="stage-dot dot-rem" aria-hidden="true"></span>
+              <div class="stage-info">
+                <span class="stage-name">レム睡眠</span>
+                <span id="stage-rem-val" class="stage-val">--</span>
+              </div>
+            </div>
+            <div class="stage-item">
+              <span class="stage-dot dot-awake" aria-hidden="true"></span>
+              <div class="stage-info">
+                <span class="stage-name">中途覚醒</span>
+                <span id="stage-awake-val" class="stage-val">--</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p id="stages-empty" class="empty-note hidden">
+          最新の睡眠記録にはステージ詳細が含まれていません。
+        </p>
+      </section>
+
+      <!-- 7-Day Sleep Trend Chart Card -->
+      <section id="chart-card" class="card" aria-labelledby="chart-heading">
+        <div class="card-header compact">
+          <h2 id="chart-heading" class="card-title">直近7日間の睡眠推移</h2>
+          <span id="chart-target-label" class="card-subtitle">目標 7時間30分</span>
+        </div>
+
+        <div class="chart-legend" aria-hidden="true">
+          <span class="legend-chip"><i class="chip-swatch swatch-green"></i>目標達成</span>
+          <span class="legend-chip"><i class="chip-swatch swatch-yellow"></i>90%以上</span>
+          <span class="legend-chip"><i class="chip-swatch swatch-red"></i>未達</span>
+          <span class="legend-chip"><i class="chip-line"></i>目標ライン</span>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="sleep-chart" aria-label="直近7日間の日別睡眠時間グラフ" role="img"></canvas>
+        </div>
+      </section>
+
+      <!-- Collapsible Web Push Notification Settings Panel -->
+      <details id="push-settings" class="card push-panel">
+        <summary class="push-summary">
+          <div class="push-summary-left">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="push-icon" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            <span class="card-title">通知設定（Web Push）</span>
+          </div>
+          <div class="push-summary-right">
+            <span id="push-status-badge" class="push-badge">確認中</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </div>
+        </summary>
+
+        <div class="push-body">
+          <p class="push-desc">
+            毎日 19:50 に今夜の推奨就寝時刻をスマホへ直接通知します。通知をONにしたあと、表示される
+            <code>PushSubscription JSON</code> を GitHub Secrets（<code>PUSH_SUBSCRIPTION_JSON</code>）に1回だけ登録してください。
+          </p>
+
+          <div class="push-actions">
+            <button type="button" id="btn-enable-push" class="btn btn-primary">
+              通知をONにする
+            </button>
+            <button type="button" id="btn-test-push" class="btn btn-secondary">
+              テスト通知を送る
+            </button>
+          </div>
+
+          <p id="push-feedback" class="push-feedback hidden" role="status" aria-live="polite"></p>
+
+          <div id="subscription-box" class="subscription-box hidden">
+            <div class="subscription-header">
+              <span class="subscription-label">PushSubscription JSON（GitHub Secrets 登録用）</span>
+              <button type="button" id="btn-copy-json" class="btn-copy">
+                JSONをコピー
+              </button>
+            </div>
+            <textarea
+              id="subscription-json"
+              class="subscription-textarea"
+              rows="5"
+              readonly
+              aria-label="PushSubscription JSON"
+            ></textarea>
+            <div class="subscription-footer">
+              <button type="button" id="btn-disable-push" class="btn-link-danger">
+                この端末の購読を解除
+              </button>
+            </div>
+          </div>
+        </div>
+      </details>
+    </main>
+
+    <footer class="app-footer">
+      <p id="footer-updated">最終更新: --</p>
+      <p class="footer-note">Health Connect 自動集計 ・ 個人情報は保存・表示しません</p>
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>

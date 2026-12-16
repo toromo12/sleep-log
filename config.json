@@ -1,0 +1,11 @@
+{
+  "timezone": "Asia/Tokyo",
+  "target_sleep_min": 450,
+  "wake_up_weekday": "08:00",
+  "wake_up_weekend": "09:30",
+  "debt_lookback_days": 3,
+  "debt_repay_ratio": 0.4,
+  "max_advance_min": 45,
+  "quality_bonus_min": 15,
+  "wind_down_before_min": 30
+}
