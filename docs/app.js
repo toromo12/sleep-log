@@ -105,6 +105,85 @@
     }
   }
 
+  const SEASON_ORDER = [
+    "christmas",
+    "newyear",
+    "winter",
+    "spring",
+    "summer",
+    "autumn",
+    "halloween",
+  ];
+
+  const SEASON_META = {
+    christmas: { label: "🎄 クリスマス", short: "クリスマス" },
+    newyear: { label: "🎍 お正月", short: "お正月" },
+    winter: { label: "❄️ 冬", short: "冬" },
+    spring: { label: "🌸 春・桜", short: "春" },
+    summer: { label: "🌻 夏", short: "夏" },
+    autumn: { label: "🍁 秋", short: "秋" },
+    halloween: { label: "🎃 ハロウィン", short: "ハロウィン" },
+  };
+
+  function detectSeasonFromDate(isoDate) {
+    let month;
+    let day;
+    if (isoDate && /^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
+      const parts = isoDate.split("-").map(Number);
+      month = parts[1];
+      day = parts[2];
+    } else {
+      const parts = new Intl.DateTimeFormat("ja-JP", {
+        timeZone: "Asia/Tokyo",
+        month: "numeric",
+        day: "numeric",
+      }).formatToParts(new Date());
+      month = Number((parts.find((p) => p.type === "month") || {}).value || 12);
+      day = Number((parts.find((p) => p.type === "day") || {}).value || 17);
+    }
+
+    if (month === 12 && day >= 1 && day <= 25) return "christmas";
+    if ((month === 12 && day >= 26) || (month === 1 && day <= 7)) return "newyear";
+    if (month === 1 || month === 2) return "winter";
+    if (month >= 3 && month <= 5) return "spring";
+    if (month >= 6 && month <= 8) return "summer";
+    if (month === 10 && day >= 15 && day <= 31) return "halloween";
+    return "autumn";
+  }
+
+  let autoSeason = detectSeasonFromDate(null);
+  let manualSeason = null;
+  let currentSeason = autoSeason;
+
+  function applySeason(seasonKey, isManual = false) {
+    currentSeason = SEASON_META[seasonKey] ? seasonKey : "christmas";
+    document.body.setAttribute("data-season", currentSeason);
+    const heroCard = $("hero-card");
+    if (heroCard) {
+      heroCard.setAttribute("data-season", currentSeason);
+    }
+    const badge = $("season-badge");
+    if (badge) {
+      const meta = SEASON_META[currentSeason];
+      badge.textContent = isManual ? `${meta.label} ↻` : meta.label;
+    }
+  }
+
+  function handleCycleSeason() {
+    const idx = SEASON_ORDER.indexOf(currentSeason);
+    const next = SEASON_ORDER[(idx + 1) % SEASON_ORDER.length];
+    manualSeason = next === autoSeason ? null : next;
+    applySeason(next, manualSeason !== null);
+
+    // Show a seasonal greeting line immediately when switching outfits!
+    const seasonLines = (window.NEMURIN_SEASON_LINES && window.NEMURIN_SEASON_LINES[currentSeason]) || [];
+    const speechEl = $("nemurin-speech");
+    if (speechEl && seasonLines.length) {
+      speechEl.textContent = seasonLines[0];
+      lastNemurinLine = seasonLines[0];
+    }
+  }
+
   const FALLBACK_NEMURIN_LINES = {
     good: ["ばっちりフル充電！今夜もこの調子♪"],
     slightly_short: ["ふぁ…今夜は少しだけ早めに寝よっか"],
@@ -123,21 +202,24 @@
 
   function drawNextNemurinLine(mood) {
     const map = getNemurinLinesMap();
-    const pool = map[mood] || map.slightly_short || FALLBACK_NEMURIN_LINES.slightly_short;
+    const basePool = map[mood] || map.slightly_short || FALLBACK_NEMURIN_LINES.slightly_short;
+    const seasonExtras =
+      (window.NEMURIN_SEASON_LINES && window.NEMURIN_SEASON_LINES[currentSeason]) || [];
+    const deckKey = `${mood}__${currentSeason}`;
+    const pool = basePool.concat(seasonExtras);
     if (!pool.length) return "";
-    if (!nemurinDecks[mood] || nemurinDecks[mood].length === 0) {
+    if (!nemurinDecks[deckKey] || nemurinDecks[deckKey].length === 0) {
       const copy = pool.slice();
       for (let i = copy.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [copy[i], copy[j]] = [copy[j], copy[i]];
       }
-      // Avoid repeating the immediately preceding line across deck reshuffles
       if (copy.length > 1 && copy[copy.length - 1] === lastNemurinLine) {
         [copy[0], copy[copy.length - 1]] = [copy[copy.length - 1], copy[0]];
       }
-      nemurinDecks[mood] = copy;
+      nemurinDecks[deckKey] = copy;
     }
-    const line = nemurinDecks[mood].pop();
+    const line = nemurinDecks[deckKey].pop();
     lastNemurinLine = line;
     return line;
   }
@@ -148,6 +230,9 @@
     const debt = data.debt || {};
     const totalDebt = Number(debt.total_debt_min || 0);
     const linesMap = getNemurinLinesMap();
+
+    autoSeason = detectSeasonFromDate(data.date);
+    applySeason(manualSeason || autoSeason, manualSeason !== null);
 
     const moodKey =
       data.synced === false
@@ -892,10 +977,15 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    applySeason(autoSeason, false);
     $("btn-refresh").addEventListener("click", loadDashboardData);
     const nemurinBtn = $("nemurin-btn");
     if (nemurinBtn) {
       nemurinBtn.addEventListener("click", handleNemurinPoke);
+    }
+    const seasonBadge = $("season-badge");
+    if (seasonBadge) {
+      seasonBadge.addEventListener("click", handleCycleSeason);
     }
     $("btn-enable-push").addEventListener("click", handleEnablePush);
     $("btn-disable-push").addEventListener("click", handleDisablePush);
