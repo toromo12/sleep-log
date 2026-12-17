@@ -59,19 +59,210 @@
         </div>
       </section>
 
-      <!-- Hero Card: Tonight's Recommended Bedtime -->
-      <section id="hero-card" class="card hero-card" aria-labelledby="hero-heading">
+      <!-- Hero Card: Tonight's Recommended Bedtime + Original Mascot "Nemurin" -->
+      <section id="hero-card" class="card hero-card" data-mood="slightly_short" aria-labelledby="hero-heading">
+        <div class="hero-sky" aria-hidden="true">
+          <span class="sky-star s1"></span>
+          <span class="sky-star s2"></span>
+          <span class="sky-star s3"></span>
+          <span class="sky-star s4"></span>
+          <span class="sky-star s5"></span>
+        </div>
+
         <div class="card-top-row">
           <h2 id="hero-heading" class="section-label">今夜の推奨就寝時刻</h2>
           <span id="status-badge" class="status-badge">--</span>
         </div>
 
-        <div class="bedtime-display">
-          <span id="rec-bedtime" class="bedtime-value">--:--</span>
-          <span class="bedtime-suffix">までに就寝</span>
+        <div class="hero-stage">
+          <div class="hero-time-col">
+            <div class="bedtime-display">
+              <span id="rec-bedtime" class="bedtime-value">--:--</span>
+              <span class="bedtime-suffix">までに就寝</span>
+            </div>
+            <div class="nemurin-speech-wrap">
+              <span class="nemurin-name-tag">ねむりん</span>
+              <p id="nemurin-speech" class="nemurin-speech">データを読み込んでいます…</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            id="nemurin-btn"
+            class="nemurin-stage"
+            aria-label="睡眠キャラクター ねむりん（タップで反応）"
+            title="ねむりんをタップ"
+          >
+            <svg class="nemurin-svg" viewBox="0 0 140 140" width="112" height="112" aria-hidden="true">
+              <defs>
+                <radialGradient id="nemurin-aura-grad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="var(--mood-color, #fbbf24)" stop-opacity="0.34" />
+                  <stop offset="100%" stop-color="var(--mood-color, #fbbf24)" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="nemurin-body-grad" x1="30%" y1="10%" x2="75%" y2="95%">
+                  <stop offset="0%" stop-color="#fffef9" />
+                  <stop offset="65%" stop-color="#e5eefb" />
+                  <stop offset="100%" stop-color="#c9d7ee" />
+                </linearGradient>
+                <linearGradient id="nemurin-cap-grad" x1="15%" y1="10%" x2="85%" y2="90%">
+                  <stop offset="0%" stop-color="#2c426b" />
+                  <stop offset="100%" stop-color="#17233b" />
+                </linearGradient>
+                <linearGradient id="nemurin-cloud-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#64748b" />
+                  <stop offset="100%" stop-color="#334155" />
+                </linearGradient>
+              </defs>
+
+              <!-- Ambient aura & floating shadow -->
+              <circle class="nemurin-aura" cx="70" cy="76" r="54" fill="url(#nemurin-aura-grad)" />
+              <ellipse class="nemurin-shadow" cx="70" cy="126" rx="31" ry="6" fill="rgba(0,0,0,0.42)" />
+
+              <!-- Mood: Good Sparkles -->
+              <g class="fx-good">
+                <path class="sparkle sp1" d="M24 44 l2.4 5.6 l5.6 2.4 l-5.6 2.4 l-2.4 5.6 l-2.4 -5.6 l-5.6 -2.4 l5.6 -2.4 z" fill="#fde68a" />
+                <path class="sparkle sp2" d="M116 38 l2 4.5 l4.5 2 l-4.5 2 l-2 4.5 l-2 -4.5 l-4.5 -2 l4.5 -2 z" fill="#6ee7b7" />
+                <circle class="sparkle sp3" cx="118" cy="84" r="3" fill="#bae6fd" />
+                <circle class="sparkle sp4" cx="22" cy="88" r="2.6" fill="#fde68a" />
+              </g>
+
+              <!-- Mood: Debt Stormcloud & Rain (accumulating / recovery_needed) -->
+              <g class="fx-debt-cloud">
+                <path
+                  d="M44 26 c0-7 6-12 13-12 c3-5 10-8 16-6 c6-3 14 0 17 6 c6 1 10 6 10 12 c0 6-5 11-11 11 H54 c-6 0-10-5-10-11 z"
+                  fill="url(#nemurin-cloud-grad)"
+                  opacity="0.92"
+                />
+                <line class="rain-drop rd1" x1="56" y1="39" x2="53" y2="49" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round" />
+                <line class="rain-drop rd2" x1="71" y1="40" x2="68" y2="51" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round" />
+                <line class="rain-drop rd3" x1="86" y1="39" x2="83" y2="49" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round" />
+              </g>
+
+              <!-- Mood: Rising Zzz (slightly_short / accumulating / recovery_needed) -->
+              <g class="fx-zzz">
+                <text class="zzz-char z1" x="95" y="54" fill="#cbd5e1" font-size="11" font-weight="700">z</text>
+                <text class="zzz-char z2" x="103" y="40" fill="#e2e8f0" font-size="14" font-weight="700">Z</text>
+                <text class="zzz-char z3" x="110" y="27" fill="#fde68a" font-size="15" font-weight="700">Z</text>
+              </g>
+
+              <!-- Mood: Unsynced Question Mark -->
+              <g class="fx-unsynced">
+                <text class="q-mark" x="108" y="42" fill="#94a3b8" font-size="20" font-weight="700">?</text>
+              </g>
+
+              <!-- Character Body Group -->
+              <g class="nemurin-body">
+                <!-- Fluffy Cloud-Mochi Silhouette -->
+                <path
+                  class="nemurin-torso"
+                  d="M36 86 c-8-2-13-10-11-18 c1-7 7-12 14-13 c3-12 15-21 31-21 c16 0 28 9 31 21 c7 1 13 6 14 13 c2 8-3 16-11 18 c2 12-7 25-21 26 c-4 3-9 4-13 4 c-4 0-9-1-13-4 c-14-1-23-14-21-26 z"
+                  fill="url(#nemurin-body-grad)"
+                />
+                <!-- Subtle inner belly highlight -->
+                <ellipse cx="64" cy="64" rx="18" ry="11" fill="#ffffff" opacity="0.45" />
+
+                <!-- Nightcap & Swinging Crescent Tassel -->
+                <g class="nemurin-cap">
+                  <path
+                    d="M44 48 c6-15 24-24 41-19 c12 3 21 12 24 23 c-10-6-23-9-38-9 c-11 0-20 2-27 5 z"
+                    fill="url(#nemurin-cap-grad)"
+                  />
+                  <path
+                    d="M42 47 c12-5 39-6 55 1"
+                    fill="none"
+                    stroke="#f5c469"
+                    stroke-width="3.5"
+                    stroke-linecap="round"
+                  />
+                  <g class="cap-tassel">
+                    <line x1="107" y1="51" x2="111" y2="62" stroke="#f5c469" stroke-width="1.8" stroke-linecap="round" />
+                    <path
+                      d="M113 61 a6 6 0 1 0 3 10 a4.6 4.6 0 1 1 -3 -10 z"
+                      fill="#fde68a"
+                    />
+                  </g>
+                </g>
+
+                <!-- Little Stubby Paws -->
+                <ellipse class="paw paw-left" cx="38" cy="86" rx="7" ry="5" fill="#e5eefb" stroke="#cbd5e1" stroke-width="1" />
+                <ellipse class="paw paw-right" cx="102" cy="86" rx="7" ry="5" fill="#e5eefb" stroke="#cbd5e1" stroke-width="1" />
+
+                <!-- Rosy Cheeks -->
+                <ellipse class="cheek" cx="48" cy="83" rx="6" ry="3.4" fill="#fb7185" opacity="0.42" />
+                <ellipse class="cheek" cx="92" cy="83" rx="6" ry="3.4" fill="#fb7185" opacity="0.42" />
+
+                <!-- Face: Good (Happy & Recharged) -->
+                <g class="face face-good">
+                  <path d="M51 74 q5-6 10 0" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round" />
+                  <path d="M79 74 q5-6 10 0" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round" />
+                  <path d="M64 83 q3 4 6 0 q3 4 6 0" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                </g>
+
+                <!-- Face: Slightly Short (Sleepy & Small Yawn) -->
+                <g class="face face-slightly-short">
+                  <g class="eye-blink">
+                    <circle cx="56" cy="74" r="4" fill="#1e293b" />
+                    <circle cx="57.3" cy="72.7" r="1.2" fill="#ffffff" />
+                    <path d="M50 72 h12" stroke="#e5eefb" stroke-width="3.6" stroke-linecap="round" />
+                    <path d="M51 73 h10" stroke="#1e293b" stroke-width="2" stroke-linecap="round" />
+
+                    <circle cx="84" cy="74" r="4" fill="#1e293b" />
+                    <circle cx="85.3" cy="72.7" r="1.2" fill="#ffffff" />
+                    <path d="M78 72 h12" stroke="#e5eefb" stroke-width="3.6" stroke-linecap="round" />
+                    <path d="M79 73 h10" stroke="#1e293b" stroke-width="2" stroke-linecap="round" />
+                  </g>
+                  <ellipse class="yawn-mouth" cx="70" cy="85" rx="3.4" ry="4.2" fill="#334155" />
+                </g>
+
+                <!-- Face: Accumulating (Tired + Under-eye rings) -->
+                <g class="face face-accumulating">
+                  <path d="M51 78 q5 3.2 10 0" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" opacity="0.7" />
+                  <path d="M79 78 q5 3.2 10 0" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linecap="round" opacity="0.7" />
+                  <path d="M51 74 q5 4 10 0" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" />
+                  <path d="M79 74 q5 4 10 0" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" />
+                  <path d="M64 86 q3-2.5 6 0 t6 0" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round" />
+                </g>
+
+                <!-- Face: Recovery Needed (Exhausted + Sweat Drop) -->
+                <g class="face face-recovery">
+                  <path d="M50 79 q6 4 12 0" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" opacity="0.55" />
+                  <path d="M78 79 q6 4 12 0" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" opacity="0.55" />
+                  <path d="M52 71 l7 4 l-7 3" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M88 71 l-7 4 l7 3" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <ellipse cx="70" cy="87" rx="5" ry="3.4" fill="#334155" />
+                  <path class="sweat-drop" d="M97 65 c0 0 4 5 4 8 a4 4 0 1 1 -8 0 c0-3 4-8 4-8 z" fill="#7dd3fc" />
+                </g>
+
+                <!-- Face: Unsynced (Curious) -->
+                <g class="face face-unsynced">
+                  <g class="eye-blink">
+                    <circle cx="56" cy="74" r="4.2" fill="#1e293b" />
+                    <circle cx="57.4" cy="72.4" r="1.4" fill="#ffffff" />
+                    <circle cx="84" cy="74" r="4.2" fill="#1e293b" />
+                    <circle cx="85.4" cy="72.4" r="1.4" fill="#ffffff" />
+                  </g>
+                  <circle cx="70" cy="85" r="2.2" fill="#1e293b" />
+                </g>
+              </g>
+            </svg>
+            <span class="tap-hint" aria-hidden="true">タップ</span>
+          </button>
         </div>
 
         <p id="status-comment" class="hero-comment">データを読み込んでいます…</p>
+
+        <!-- Animated Sleep Debt Gauge -->
+        <div id="debt-meter" class="debt-meter" aria-label="睡眠負債メーター">
+          <div class="debt-meter-top">
+            <span class="debt-meter-label">睡眠負債メーター</span>
+            <span id="debt-meter-status" class="debt-meter-status">--</span>
+          </div>
+          <div class="debt-meter-track">
+            <div id="debt-meter-fill" class="debt-meter-fill" style="width: 0%">
+              <span class="debt-wave" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
 
         <div class="hero-metrics" role="list">
           <div class="hero-metric" role="listitem">

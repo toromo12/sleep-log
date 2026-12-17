@@ -182,6 +182,25 @@ body {
   border-radius: var(--radius-lg);
   padding: 18px;
   box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  animation: cardReveal 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.main-content > .card:nth-of-type(2) { animation-delay: 50ms; }
+.main-content > .card:nth-of-type(3) { animation-delay: 100ms; }
+.main-content > .card:nth-of-type(4) { animation-delay: 150ms; }
+.main-content > .card:nth-of-type(5) { animation-delay: 200ms; }
+.main-content > .card:nth-of-type(6) { animation-delay: 250ms; }
+.main-content > .card:nth-of-type(7) { animation-delay: 300ms; }
+
+@keyframes cardReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .card-top-row,
@@ -214,12 +233,91 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Hero Card */
+/* Hero Card & Mood Atmosphere */
 .hero-card {
+  --mood-color: #fbbf24;
+  position: relative;
+  overflow: hidden;
   background:
-    radial-gradient(circle at 85% 12%, rgba(245, 196, 105, 0.09), transparent 52%),
+    radial-gradient(circle at 82% 24%, rgba(245, 196, 105, 0.13), transparent 54%),
     linear-gradient(180deg, #162033 0%, #101726 100%);
   padding: 20px 18px 18px;
+  transition: background 450ms ease;
+}
+
+.hero-card[data-mood="good"] {
+  --mood-color: #34d399;
+  background:
+    radial-gradient(circle at 82% 24%, rgba(52, 211, 153, 0.16), transparent 54%),
+    radial-gradient(circle at 18% 12%, rgba(253, 230, 138, 0.07), transparent 46%),
+    linear-gradient(180deg, #132433 0%, #101726 100%);
+}
+
+.hero-card[data-mood="slightly_short"] {
+  --mood-color: #fbbf24;
+  background:
+    radial-gradient(circle at 82% 24%, rgba(251, 191, 36, 0.13), transparent 54%),
+    linear-gradient(180deg, #172133 0%, #101726 100%);
+}
+
+.hero-card[data-mood="accumulating"] {
+  --mood-color: #fb923c;
+  background:
+    radial-gradient(circle at 82% 24%, rgba(251, 146, 60, 0.15), transparent 56%),
+    linear-gradient(180deg, #1b1e30 0%, #101726 100%);
+}
+
+.hero-card[data-mood="recovery_needed"] {
+  --mood-color: #f87171;
+  background:
+    radial-gradient(circle at 82% 24%, rgba(248, 113, 113, 0.17), transparent 56%),
+    linear-gradient(180deg, #21192b 0%, #101726 100%);
+}
+
+.hero-card[data-mood="unsynced"] {
+  --mood-color: #94a3b8;
+  background:
+    radial-gradient(circle at 82% 24%, rgba(148, 163, 184, 0.12), transparent 54%),
+    linear-gradient(180deg, #151d2d 0%, #101726 100%);
+}
+
+/* Subtle Twinkling Night-Sky Stars inside Hero Card */
+.hero-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.sky-star {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fde68a;
+  opacity: 0.35;
+  animation: skyTwinkle 3.4s ease-in-out infinite;
+}
+
+.sky-star.s1 { top: 14%; left: 16%; animation-delay: 0s; }
+.sky-star.s2 { top: 22%; left: 52%; width: 2.5px; height: 2.5px; background: #bae6fd; animation-delay: 0.9s; }
+.sky-star.s3 { top: 11%; right: 26%; animation-delay: 1.7s; }
+.sky-star.s4 { top: 34%; left: 42%; width: 2px; height: 2px; animation-delay: 2.3s; }
+.sky-star.s5 { top: 28%; right: 8%; width: 2.5px; height: 2.5px; background: #a7f3d0; animation-delay: 1.2s; }
+
+.hero-card[data-mood="accumulating"] .sky-star,
+.hero-card[data-mood="recovery_needed"] .sky-star {
+  opacity: 0.14;
+}
+
+@keyframes skyTwinkle {
+  0%, 100% { opacity: 0.18; transform: scale(0.85); }
+  50% { opacity: 0.85; transform: scale(1.25); }
+}
+
+.hero-card > *:not(.hero-sky) {
+  position: relative;
+  z-index: 1;
 }
 
 .status-badge {
@@ -236,15 +334,30 @@ body {
   flex-shrink: 0;
 }
 
+/* Hero Split Stage: Bedtime Left + Nemurin Mascot Right */
+.hero-stage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.hero-time-col {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .bedtime-display {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  margin: 6px 0 10px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: 2px 0 10px;
 }
 
 .bedtime-value {
-  font-size: clamp(3rem, 13vw, 3.85rem);
+  font-size: clamp(2.75rem, 11.5vw, 3.5rem);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.04em;
@@ -253,16 +366,489 @@ body {
 }
 
 .bedtime-suffix {
-  font-size: 0.92rem;
+  font-size: 0.84rem;
   font-weight: 500;
   color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.nemurin-speech-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  max-width: 100%;
+}
+
+.nemurin-name-tag {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(245, 196, 105, 0.16);
+  color: var(--accent-amber);
+  flex-shrink: 0;
+}
+
+.nemurin-speech {
+  margin: 0;
+  font-size: 0.76rem;
+  color: #e2e8f0;
+  line-height: 1.35;
+}
+
+/* Interactive Nemurin Mascot Stage */
+.nemurin-stage {
+  position: relative;
+  flex-shrink: 0;
+  width: 112px;
+  height: 118px;
+  padding: 0;
+  margin: -4px -2px 0 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nemurin-stage:focus-visible {
+  outline: 1.5px solid rgba(248, 250, 252, 0.25);
+  outline-offset: 2px;
+  border-radius: 16px;
+}
+
+.nemurin-svg {
+  width: 112px;
+  height: 112px;
+  overflow: visible;
+}
+
+.tap-hint {
+  position: absolute;
+  bottom: 0;
+  font-size: 0.62rem;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+/* Hide all faces & mood FX by default, toggle per data-mood */
+.nemurin-svg .face,
+.nemurin-svg .fx-good,
+.nemurin-svg .fx-debt-cloud,
+.nemurin-svg .fx-zzz,
+.nemurin-svg .fx-unsynced {
+  display: none;
+}
+
+/* Mood: Good (No Debt, Full Recharge) */
+.hero-card[data-mood="good"] .face-good,
+.hero-card[data-mood="good"] .fx-good {
+  display: inline;
+}
+
+.hero-card[data-mood="good"] .nemurin-body {
+  animation: nemurinFloatHappy 2.8s ease-in-out infinite;
+}
+
+.hero-card[data-mood="good"] .nemurin-shadow {
+  transform-origin: 70px 126px;
+  animation: shadowFloatHappy 2.8s ease-in-out infinite;
+}
+
+.hero-card[data-mood="good"] .paw-left {
+  transform-origin: 38px 86px;
+  animation: pawWaveLeft 2.8s ease-in-out infinite;
+}
+
+.hero-card[data-mood="good"] .paw-right {
+  transform-origin: 102px 86px;
+  animation: pawWaveRight 2.8s ease-in-out infinite;
+}
+
+.hero-card[data-mood="good"] .nemurin-aura {
+  transform-origin: 70px 76px;
+  animation: auraPulse 3s ease-in-out infinite;
+}
+
+/* Mood: Slightly Short */
+.hero-card[data-mood="slightly_short"] .face-slightly-short,
+.hero-card[data-mood="slightly_short"] .fx-zzz {
+  display: inline;
+}
+
+.hero-card[data-mood="slightly_short"] .nemurin-body {
+  animation: nemurinBobSleepy 3.8s ease-in-out infinite;
+}
+
+.hero-card[data-mood="slightly_short"] .nemurin-shadow {
+  transform-origin: 70px 126px;
+  animation: shadowSleepy 3.8s ease-in-out infinite;
+}
+
+.hero-card[data-mood="slightly_short"] .yawn-mouth {
+  transform-origin: 70px 85px;
+  animation: yawnBreath 4.2s ease-in-out infinite;
+}
+
+/* Mood: Accumulating Debt */
+.hero-card[data-mood="accumulating"] .face-accumulating,
+.hero-card[data-mood="accumulating"] .fx-debt-cloud,
+.hero-card[data-mood="accumulating"] .fx-zzz {
+  display: inline;
+}
+
+.hero-card[data-mood="accumulating"] .nemurin-body {
+  animation: nemurinDroopHeavy 4.4s ease-in-out infinite;
+}
+
+.hero-card[data-mood="accumulating"] .nemurin-torso {
+  filter: saturate(0.82) brightness(0.95);
+}
+
+.hero-card[data-mood="accumulating"] .cheek {
+  opacity: 0.22;
+}
+
+/* Mood: Recovery Needed (Heavy Debt SOS) */
+.hero-card[data-mood="recovery_needed"] .face-recovery,
+.hero-card[data-mood="recovery_needed"] .fx-debt-cloud,
+.hero-card[data-mood="recovery_needed"] .fx-zzz {
+  display: inline;
+}
+
+.hero-card[data-mood="recovery_needed"] .nemurin-body {
+  animation: nemurinSlumpExhausted 3.2s ease-in-out infinite;
+}
+
+.hero-card[data-mood="recovery_needed"] .nemurin-torso {
+  filter: saturate(0.68) brightness(0.9);
+}
+
+.hero-card[data-mood="recovery_needed"] .cheek {
+  opacity: 0.14;
+}
+
+.hero-card[data-mood="recovery_needed"] .nemurin-aura {
+  transform-origin: 70px 76px;
+  animation: auraSos 2s ease-in-out infinite;
+}
+
+/* Mood: Unsynced */
+.hero-card[data-mood="unsynced"] .face-unsynced,
+.hero-card[data-mood="unsynced"] .fx-unsynced {
+  display: inline;
+}
+
+.hero-card[data-mood="unsynced"] .nemurin-body {
+  transform-origin: 70px 92px;
+  animation: nemurinTiltCurious 3.6s ease-in-out infinite;
+}
+
+/* Shared Character Sub-Animations */
+.cap-tassel {
+  transform-origin: 107px 51px;
+  animation: tasselSwing 3.2s ease-in-out infinite;
+}
+
+.eye-blink {
+  transform-origin: 70px 74px;
+  animation: eyeBlink 4.8s ease-in-out infinite;
+}
+
+.sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sparkleTwinkle 2.4s ease-in-out infinite;
+}
+
+.sparkle.sp2 { animation-delay: 0.6s; }
+.sparkle.sp3 { animation-delay: 1.2s; }
+.sparkle.sp4 { animation-delay: 1.8s; }
+
+.fx-debt-cloud {
+  animation: cloudHover 3.4s ease-in-out infinite;
+}
+
+.rain-drop {
+  animation: rainFall 1.3s linear infinite;
+}
+
+.rain-drop.rd2 { animation-delay: 0.4s; }
+.rain-drop.rd3 { animation-delay: 0.8s; }
+
+.zzz-char {
+  opacity: 0;
+  animation: zzzRise 3s ease-out infinite;
+}
+
+.zzz-char.z2 { animation-delay: 0.9s; }
+.zzz-char.z3 { animation-delay: 1.8s; }
+
+.sweat-drop {
+  animation: sweatSlide 2.1s ease-in infinite;
+}
+
+.q-mark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: qBob 2.2s ease-in-out infinite;
+}
+
+/* Interactive Tap Reaction */
+.nemurin-stage.is-poked .nemurin-svg {
+  animation: nemurinPoke 560ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes nemurinFloatHappy {
+  0%, 100% { transform: translateY(0px) scale(1, 1); }
+  50% { transform: translateY(-9px) scale(1.02, 0.99); }
+}
+
+@keyframes shadowFloatHappy {
+  0%, 100% { transform: scaleX(1); opacity: 0.42; }
+  50% { transform: scaleX(0.76); opacity: 0.24; }
+}
+
+@keyframes pawWaveLeft {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  50% { transform: rotate(-16deg) translateY(-4px); }
+}
+
+@keyframes pawWaveRight {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  50% { transform: rotate(16deg) translateY(-4px); }
+}
+
+@keyframes nemurinBobSleepy {
+  0%, 100% { transform: translateY(2px) scale(1, 1); }
+  50% { transform: translateY(-3px) scale(1.015, 0.985); }
+}
+
+@keyframes shadowSleepy {
+  0%, 100% { transform: scaleX(1.02); opacity: 0.44; }
+  50% { transform: scaleX(0.92); opacity: 0.34; }
+}
+
+@keyframes yawnBreath {
+  0%, 70%, 100% { transform: scale(1, 0.72); }
+  85% { transform: scale(1.28, 1.35); }
+}
+
+@keyframes nemurinDroopHeavy {
+  0%, 100% { transform: translateY(6px) scale(1.03, 0.96); }
+  50% { transform: translateY(10px) scale(1.06, 0.93); }
+}
+
+@keyframes nemurinSlumpExhausted {
+  0%, 100% { transform: translateY(9px) rotate(-1.5deg) scale(1.06, 0.92); }
+  50% { transform: translateY(13px) rotate(1.5deg) scale(1.09, 0.89); }
+}
+
+@keyframes nemurinTiltCurious {
+  0%, 100% { transform: rotate(-4deg) translateY(0); }
+  50% { transform: rotate(5deg) translateY(-4px); }
+}
+
+@keyframes tasselSwing {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(9deg); }
+}
+
+@keyframes eyeBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.12); }
+}
+
+@keyframes sparkleTwinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.75) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.2) rotate(18deg); }
+}
+
+@keyframes cloudHover {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(3px); }
+}
+
+@keyframes rainFall {
+  0% { opacity: 0; transform: translate(0, -2px); }
+  30% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(-4px, 12px); }
+}
+
+@keyframes zzzRise {
+  0% { opacity: 0; transform: translate(0, 6px) scale(0.75); }
+  25% { opacity: 0.9; }
+  85% { opacity: 0.6; }
+  100% { opacity: 0; transform: translate(7px, -16px) scale(1.1); }
+}
+
+@keyframes sweatSlide {
+  0% { opacity: 0; transform: translateY(-4px) scale(0.8); }
+  25% { opacity: 0.95; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(14px) scale(0.85); }
+}
+
+@keyframes qBob {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-5px) rotate(6deg); }
+}
+
+@keyframes auraPulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.78; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+
+@keyframes auraSos {
+  0%, 100% { transform: scale(0.94); opacity: 0.55; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
+@keyframes nemurinPoke {
+  0% { transform: scale(1, 1) translateY(0); }
+  25% { transform: scale(1.14, 0.86) translateY(4px); }
+  55% { transform: scale(0.92, 1.1) translateY(-10px); }
+  80% { transform: scale(1.04, 0.97) translateY(1px); }
+  100% { transform: scale(1, 1) translateY(0); }
 }
 
 .hero-comment {
-  margin: 0 0 18px;
-  font-size: 0.85rem;
+  margin: 0 0 14px;
+  font-size: 0.83rem;
   line-height: 1.55;
   color: #cdd7e8;
+}
+
+/* Animated Sleep Debt Wave Meter */
+.debt-meter {
+  margin-bottom: 15px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(9, 13, 22, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.debt-meter-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.debt-meter-label {
+  font-size: 0.71rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.debt-meter-status {
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.debt-meter-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.debt-meter-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1), background 400ms ease;
+}
+
+.debt-meter-fill.is-clear {
+  background: linear-gradient(90deg, #10b981, #34d399, #38bdf8);
+}
+
+.debt-meter-fill.is-mild {
+  background: linear-gradient(90deg, #d97706, #fbbf24);
+}
+
+.debt-meter-fill.is-mid {
+  background: linear-gradient(90deg, #ea580c, #fb923c);
+}
+
+.debt-meter-fill.is-heavy {
+  background: linear-gradient(90deg, #dc2626, #f87171);
+}
+
+.debt-meter-fill.is-unsynced {
+  background: rgba(148, 163, 184, 0.35);
+}
+
+.debt-wave {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    -55deg,
+    rgba(255, 255, 255, 0.22) 0px,
+    rgba(255, 255, 255, 0.22) 8px,
+    transparent 8px,
+    transparent 18px
+  );
+  background-size: 36px 100%;
+  animation: debtFlow 1.8s linear infinite;
+}
+
+.debt-meter-fill.is-clear .debt-wave {
+  background-image: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 80%
+  );
+  background-size: 200% 100%;
+  animation: clearShimmer 2.6s ease-in-out infinite;
+}
+
+@keyframes debtFlow {
+  from { background-position: 0 0; }
+  to { background-position: 36px 0; }
+}
+
+@keyframes clearShimmer {
+  0% { background-position: 180% 0; }
+  100% { background-position: -80% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .sky-star,
+  .nemurin-body,
+  .nemurin-shadow,
+  .nemurin-aura,
+  .paw,
+  .cap-tassel,
+  .eye-blink,
+  .sparkle,
+  .fx-debt-cloud,
+  .rain-drop,
+  .zzz-char,
+  .sweat-drop,
+  .q-mark,
+  .yawn-mouth,
+  .debt-wave {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 .hero-metrics {

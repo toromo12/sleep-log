@@ -105,6 +105,120 @@
     }
   }
 
+  const NEMURIN_LINES = {
+    good: [
+      "ばっちりフル充電！今夜もこの調子♪",
+      "負債ゼロでふわふわ快調だよ✨",
+      "明日の朝も光を浴びてリズムを守ろ〜",
+    ],
+    slightly_short: [
+      "ふぁ…今夜は少しだけ早めに寝よっか",
+      "消灯目安にスマホを置くとぐっすりだよ",
+      "小さな負債のうちにサクッと返そう♪",
+    ],
+    accumulating: [
+      "眠気ぐもが重くなってきたよ…",
+      "寝だめより毎日ちょっと早寝がコツだよ",
+      "今夜は湯船に浸かって早めに休もうね",
+    ],
+    recovery_needed: [
+      "もうヘトヘト…今夜はすぐ布団に入ろう！",
+      "睡眠は貯金できないよ、最優先で回復しよ",
+      "カフェインとスマホを止めてぐっすり休も…",
+    ],
+    unsynced: [
+      "あれっ、きろくが見つからないよ…？",
+      "ヘルスコネクトの同期をのぞいてみてね",
+      "データ待ち中！今夜は基準どおりに休もう",
+    ],
+  };
+
+  let currentMood = "slightly_short";
+  let nemurinLineIndex = 0;
+
+  function renderNemurinAndDebtMeter(data) {
+    const rec = data.recommendation || {};
+    const status = rec.status || {};
+    const debt = data.debt || {};
+    const totalDebt = Number(debt.total_debt_min || 0);
+
+    const moodKey =
+      data.synced === false
+        ? "unsynced"
+        : status.key || (totalDebt <= 0 ? "good" : totalDebt >= 120 ? "recovery_needed" : totalDebt >= 60 ? "accumulating" : "slightly_short");
+
+    currentMood = NEMURIN_LINES[moodKey] ? moodKey : "slightly_short";
+    nemurinLineIndex = 0;
+
+    const heroCard = $("hero-card");
+    if (heroCard) {
+      heroCard.setAttribute("data-mood", currentMood);
+    }
+
+    const speechEl = $("nemurin-speech");
+    if (speechEl) {
+      speechEl.textContent = NEMURIN_LINES[currentMood][0];
+    }
+
+    const fillEl = $("debt-meter-fill");
+    const statusEl = $("debt-meter-status");
+    if (!fillEl || !statusEl) return;
+
+    if (data.synced === false) {
+      fillEl.className = "debt-meter-fill is-unsynced";
+      fillEl.style.width = "22%";
+      statusEl.textContent = "同期待ち";
+      statusEl.style.color = "var(--status-muted)";
+      return;
+    }
+
+    if (totalDebt <= 0) {
+      fillEl.className = "debt-meter-fill is-clear";
+      fillEl.style.width = "100%";
+      statusEl.textContent = "負債ゼロ ✨ フル充電";
+      statusEl.style.color = "var(--status-good)";
+    } else if (totalDebt < 60) {
+      const pct = Math.max(18, Math.min(100, (totalDebt / 180) * 100));
+      fillEl.className = "debt-meter-fill is-mild";
+      fillEl.style.width = `${pct.toFixed(1)}%`;
+      statusEl.textContent = `蓄積 -${totalDebt}分（軽め）`;
+      statusEl.style.color = "var(--status-warn)";
+    } else if (totalDebt < 120) {
+      const pct = Math.max(42, Math.min(100, (totalDebt / 180) * 100));
+      fillEl.className = "debt-meter-fill is-mid";
+      fillEl.style.width = `${pct.toFixed(1)}%`;
+      statusEl.textContent = `蓄積 -${totalDebt}分（重め）`;
+      statusEl.style.color = "var(--status-orange)";
+    } else {
+      const pct = Math.max(76, Math.min(100, (totalDebt / 180) * 100));
+      fillEl.className = "debt-meter-fill is-heavy";
+      fillEl.style.width = `${pct.toFixed(1)}%`;
+      statusEl.textContent = `蓄積 -${totalDebt}分（要回復！）`;
+      statusEl.style.color = "var(--status-alert)";
+    }
+  }
+
+  function handleNemurinPoke() {
+    const btn = $("nemurin-btn");
+    const speechEl = $("nemurin-speech");
+    if (!btn) return;
+
+    btn.classList.remove("is-poked");
+    // Force reflow so rapid taps replay the spring bounce cleanly
+    void btn.offsetWidth;
+    btn.classList.add("is-poked");
+
+    const lines = NEMURIN_LINES[currentMood] || NEMURIN_LINES.slightly_short;
+    nemurinLineIndex = (nemurinLineIndex + 1) % lines.length;
+    if (speechEl) {
+      speechEl.textContent = lines[nemurinLineIndex];
+    }
+
+    window.setTimeout(() => {
+      btn.classList.remove("is-poked");
+    }, 600);
+  }
+
   function renderHero(data) {
     const rec = data.recommendation || {};
     const status = rec.status || {};
@@ -133,6 +247,8 @@
     badge.style.backgroundColor = hexToRgba(statusColor, 0.15);
 
     $("status-comment").textContent = status.comment || "";
+
+    renderNemurinAndDebtMeter(data);
 
     const banner = $("unsynced-banner");
     if (data.synced === false) {
@@ -773,6 +889,10 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     $("btn-refresh").addEventListener("click", loadDashboardData);
+    const nemurinBtn = $("nemurin-btn");
+    if (nemurinBtn) {
+      nemurinBtn.addEventListener("click", handleNemurinPoke);
+    }
     $("btn-enable-push").addEventListener("click", handleEnablePush);
     $("btn-disable-push").addEventListener("click", handleDisablePush);
     $("btn-test-push").addEventListener("click", handleTestNotification);
