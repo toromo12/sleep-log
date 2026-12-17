@@ -105,50 +105,56 @@
     }
   }
 
-  const NEMURIN_LINES = {
-    good: [
-      "ばっちりフル充電！今夜もこの調子♪",
-      "負債ゼロでふわふわ快調だよ✨",
-      "明日の朝も光を浴びてリズムを守ろ〜",
-    ],
-    slightly_short: [
-      "ふぁ…今夜は少しだけ早めに寝よっか",
-      "消灯目安にスマホを置くとぐっすりだよ",
-      "小さな負債のうちにサクッと返そう♪",
-    ],
-    accumulating: [
-      "眠気ぐもが重くなってきたよ…",
-      "寝だめより毎日ちょっと早寝がコツだよ",
-      "今夜は湯船に浸かって早めに休もうね",
-    ],
-    recovery_needed: [
-      "もうヘトヘト…今夜はすぐ布団に入ろう！",
-      "睡眠は貯金できないよ、最優先で回復しよ",
-      "カフェインとスマホを止めてぐっすり休も…",
-    ],
-    unsynced: [
-      "あれっ、きろくが見つからないよ…？",
-      "ヘルスコネクトの同期をのぞいてみてね",
-      "データ待ち中！今夜は基準どおりに休もう",
-    ],
+  const FALLBACK_NEMURIN_LINES = {
+    good: ["ばっちりフル充電！今夜もこの調子♪"],
+    slightly_short: ["ふぁ…今夜は少しだけ早めに寝よっか"],
+    accumulating: ["眠気ぐもが重くなってきたよ…"],
+    recovery_needed: ["もうヘトヘト…今夜はすぐ布団に入ろう！"],
+    unsynced: ["あれっ、きろくが見つからないよ…？"],
   };
 
+  function getNemurinLinesMap() {
+    return window.NEMURIN_LINES || FALLBACK_NEMURIN_LINES;
+  }
+
   let currentMood = "slightly_short";
-  let nemurinLineIndex = 0;
+  const nemurinDecks = {};
+  let lastNemurinLine = "";
+
+  function drawNextNemurinLine(mood) {
+    const map = getNemurinLinesMap();
+    const pool = map[mood] || map.slightly_short || FALLBACK_NEMURIN_LINES.slightly_short;
+    if (!pool.length) return "";
+    if (!nemurinDecks[mood] || nemurinDecks[mood].length === 0) {
+      const copy = pool.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      // Avoid repeating the immediately preceding line across deck reshuffles
+      if (copy.length > 1 && copy[copy.length - 1] === lastNemurinLine) {
+        [copy[0], copy[copy.length - 1]] = [copy[copy.length - 1], copy[0]];
+      }
+      nemurinDecks[mood] = copy;
+    }
+    const line = nemurinDecks[mood].pop();
+    lastNemurinLine = line;
+    return line;
+  }
 
   function renderNemurinAndDebtMeter(data) {
     const rec = data.recommendation || {};
     const status = rec.status || {};
     const debt = data.debt || {};
     const totalDebt = Number(debt.total_debt_min || 0);
+    const linesMap = getNemurinLinesMap();
 
     const moodKey =
       data.synced === false
         ? "unsynced"
         : status.key || (totalDebt <= 0 ? "good" : totalDebt >= 120 ? "recovery_needed" : totalDebt >= 60 ? "accumulating" : "slightly_short");
 
-    currentMood = NEMURIN_LINES[moodKey] ? moodKey : "slightly_short";
-    nemurinLineIndex = 0;
+    currentMood = linesMap[moodKey] ? moodKey : "slightly_short";
 
     const heroCard = $("hero-card");
     if (heroCard) {
@@ -157,7 +163,7 @@
 
     const speechEl = $("nemurin-speech");
     if (speechEl) {
-      speechEl.textContent = NEMURIN_LINES[currentMood][0];
+      speechEl.textContent = drawNextNemurinLine(currentMood);
     }
 
     const fillEl = $("debt-meter-fill");
@@ -208,10 +214,8 @@
     void btn.offsetWidth;
     btn.classList.add("is-poked");
 
-    const lines = NEMURIN_LINES[currentMood] || NEMURIN_LINES.slightly_short;
-    nemurinLineIndex = (nemurinLineIndex + 1) % lines.length;
     if (speechEl) {
-      speechEl.textContent = lines[nemurinLineIndex];
+      speechEl.textContent = drawNextNemurinLine(currentMood);
     }
 
     window.setTimeout(() => {
