@@ -209,7 +209,7 @@ body {
 
 .card-subtitle {
   margin: 2px 0 0;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -233,6 +233,7 @@ body {
   background: rgba(148, 163, 184, 0.14);
   color: var(--text-secondary);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .bedtime-display {
@@ -290,7 +291,7 @@ body {
   align-items: center;
   flex-wrap: wrap;
   gap: 4px;
-  font-size: 0.71rem;
+  font-size: 0.72rem;
   color: var(--text-secondary);
   line-height: 1.3;
 }
@@ -306,7 +307,7 @@ body {
 }
 
 .metric-value {
-  font-size: 1.08rem;
+  font-size: 1.06rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -318,7 +319,7 @@ body {
 }
 
 .metric-sub {
-  font-size: 0.68rem;
+  font-size: 0.69rem;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -380,6 +381,12 @@ body {
   font-size: 1.24rem;
 }
 
+.cell-sub {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .cell-value.is-good {
   color: var(--status-good);
 }
@@ -406,6 +413,291 @@ body {
   border-radius: 999px;
   background: var(--status-good);
   transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.factor-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.factor-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.71rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+}
+
+.factor-chip.tone-good {
+  background: rgba(52, 211, 153, 0.13);
+  color: var(--status-good);
+}
+
+.factor-chip.tone-warn {
+  background: rgba(251, 191, 36, 0.13);
+  color: var(--status-warn);
+}
+
+.factor-chip.tone-alert {
+  background: rgba(248, 113, 113, 0.14);
+  color: var(--status-alert);
+}
+
+/* Social Jetlag & Circadian Rhythm Card */
+.sjl-headline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.sjl-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.sjl-hint {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+
+.sjl-gauge {
+  position: relative;
+  margin-bottom: 12px;
+}
+
+.sjl-gauge-track {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 3px;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.sjl-zone.zone-good {
+  background: rgba(52, 211, 153, 0.45);
+}
+
+.sjl-zone.zone-caution {
+  background: rgba(251, 191, 36, 0.45);
+}
+
+.sjl-zone.zone-warn {
+  background: rgba(248, 113, 113, 0.5);
+}
+
+.sjl-marker {
+  position: absolute;
+  top: -3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f8fafc;
+  border: 2.5px solid #090d16;
+  box-shadow: 0 0 0 2px rgba(248, 250, 252, 0.32);
+  transform: translateX(-50%);
+  transition: left 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sjl-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rhythm-note {
+  margin: 0 0 14px;
+  font-size: 0.81rem;
+  line-height: 1.55;
+  color: #cbd5e1;
+}
+
+.rhythm-metrics .metric-value {
+  font-size: 1rem;
+}
+
+/* Tonight's Subtractive Sleep Timeline & Advice */
+.timeline-list {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.timeline-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px 18px 1fr;
+  align-items: start;
+  gap: 8px;
+  padding-bottom: 13px;
+}
+
+.timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.timeline-time {
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.timeline-item.is-highlight .timeline-time {
+  color: var(--accent-amber);
+}
+
+.timeline-item.is-morning .timeline-time {
+  color: var(--accent-sky);
+}
+
+.timeline-rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+}
+
+.timeline-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-top: 5px;
+  background: rgba(148, 163, 184, 0.55);
+  flex-shrink: 0;
+  z-index: 1;
+}
+
+.timeline-item.is-highlight .timeline-dot {
+  background: var(--accent-amber);
+}
+
+.timeline-item.is-morning .timeline-dot {
+  background: var(--accent-sky);
+}
+
+.timeline-item:not(:last-child) .timeline-rail::after {
+  content: "";
+  position: absolute;
+  top: 15px;
+  bottom: -14px;
+  width: 1.5px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.timeline-content {
+  min-width: 0;
+}
+
+.timeline-title {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.timeline-detail {
+  margin: 2px 0 0;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.advice-divider {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.advice-subheading {
+  margin: 0 0 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
+}
+
+.advice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.advice-item {
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+}
+
+.advice-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+
+.advice-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--accent-sky);
+  flex-shrink: 0;
+}
+
+.advice-item.tone-good .advice-tag {
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--status-good);
+}
+
+.advice-item.tone-warn .advice-tag {
+  background: rgba(251, 191, 36, 0.14);
+  color: var(--status-warn);
+}
+
+.advice-item.tone-alert .advice-tag {
+  background: rgba(248, 113, 113, 0.15);
+  color: var(--status-alert);
+}
+
+.advice-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.advice-body {
+  margin: 3px 0 0;
+  font-size: 0.76rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
 }
 
 /* Sleep Stages */

@@ -158,7 +158,12 @@ git push
   "debt_repay_ratio": 0.4,
   "max_advance_min": 45,
   "quality_bonus_min": 15,
-  "wind_down_before_min": 30
+  "wind_down_before_min": 30,
+  "sjl_caution_min": 60,
+  "sjl_warning_min": 120,
+  "caffeine_before_min": 360,
+  "dinner_before_min": 240,
+  "bath_before_min": 90
 }
 ```
 
@@ -173,6 +178,11 @@ git push
 | `max_advance_min` | `45` | 負債返済による前倒しの上限（分） |
 | `quality_bonus_min` | `15` | 深い睡眠率20%未満または中途覚醒30分以上のときの回復補正（分） |
 | `wind_down_before_min` | `30` | 推奨就寝時刻の何分前を消灯・スマホ終了目安にするか |
+| `sjl_caution_min` | `60` | 社会的時差ボケ（平日/休日の睡眠中央時刻差）の注意ライン（分） |
+| `sjl_warning_min` | `120` | 社会的時差ボケの要注意ライン（分）。超過すると星評価 -1 ＆ 警告表示 |
+| `caffeine_before_min` | `360` | タイムラインのカフェイン終了目安（就寝何分前か、デフォルト6時間前） |
+| `dinner_before_min` | `240` | タイムラインの夕食終了目安（就寝何分前か、デフォルト4時間前） |
+| `bath_before_min` | `90` | タイムラインの入浴目安（就寝何分前か、デフォルト90分前） |
 
 ---
 

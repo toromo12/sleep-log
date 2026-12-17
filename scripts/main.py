@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """Daily sleep analysis pipeline for Health Connect backups.
 
+Incorporates Prof. Masashi Yanagisawa's (University of Tsukuba / IIIS) sleep science:
+- Quantity before quality ("質よりまず量") & subtractive sleep hygiene ("睡眠は減点法")
+- Sleep midpoint & Social Jetlag (SJL: weekday vs. weekend midpoint difference)
+- Debt repayment pacing (sleep debt cannot be banked; ~4 days per 1h of debt)
+- Evening wind-down timeline computed backwards from recommended bedtime
+
 Pipeline:
 1. Fetch the latest Health Connect ZIP backup from Google Drive (or local file for testing).
 2. Extract SQLite DB and parse sleep sessions, stages, and app metadata dynamically via PRAGMA.
-3. Aggregate recent 14 days of daily sleep summaries in Asia/Tokyo timezone.
-4. Calculate tonight's recommended bedtime, wind-down time, sleep debt, status, and star rating.
+3. Aggregate recent 14 days of daily sleep summaries & midpoints in Asia/Tokyo timezone.
+4. Calculate tonight's recommended bedtime, SJL, star rating, action timeline, and tailored advice.
 5. Write dashboard JSON to docs/data.json.
 6. Send Web Push notification via pywebpush (gracefully skipping if subscription is unset).
 """
@@ -13,9 +19,9 @@ Pipeline:
 from __future__ import annotations
 
 import argparse
-import io
 import json
 import logging
+import math
 import os
 import sqlite3
 import tempfile
@@ -77,6 +83,8 @@ class DailySleepSummary:
     has_stages: bool
     bedtime: str
     wake_time: str
+    midpoint: str
+    midpoint_offset_min: float  # unwrapped minutes relative to 00:00 (-720..+720)
     session_count: int
     deep_ratio_pct: float | None
     achievement_pct: float
@@ -112,6 +120,21 @@ def format_duration_ja(minutes: int) -> str:
 def format_stars(stars: int) -> str:
     clamped = max(1, min(5, int(stars)))
     return "⭐" * clamped + "☆" * (5 - clamped)
+
+
+def _midpoint_offset_from_midnight(start_dt: datetime, end_dt: datetime) -> float:
+    """Return midpoint of a sleep session in unwrapped minutes relative to midnight (-720..+720)."""
+    mid_dt = start_dt + (end_dt - start_dt) / 2
+    minutes_in_day = mid_dt.hour * 60.0 + mid_dt.minute + mid_dt.second / 60.0
+    # Unwrap around noon (720) so late-evening midpoints (e.g. 23:30) become -30
+    if minutes_in_day >= 720.0:
+        return minutes_in_day - 1440.0
+    return minutes_in_day
+
+
+def _format_offset_hhmm(offset_min: float) -> str:
+    norm = int(round(offset_min)) % 1440
+    return f"{norm // 60:02d}:{norm % 60:02d}"
 
 
 def _get_table_names(conn: sqlite3.Connection) -> set[str]:
@@ -151,7 +174,6 @@ def find_sqlite_in_zip(zip_path: Path, extract_dir: Path) -> Path:
     """Extract and locate the SQLite database file inside a Health Connect backup ZIP."""
     with zipfile.ZipFile(zip_path, "r") as zf:
         members = [m for m in zf.infolist() if not m.is_dir()]
-        # Prefer explicit .db / .sqlite / .sqlite3 extensions first
         preferred = [
             m
             for m in members
@@ -370,8 +392,15 @@ def aggregate_daily_summaries(
         total_awake = round(sum(s.awake_min for s in day_sessions))
         has_stages = any(s.has_stages for s in day_sessions)
 
-        earliest_start = min(s.start_dt for s in day_sessions)
-        latest_end = max(s.end_dt for s in day_sessions)
+        # Use the primary (longest) session for bedtime/wake_time/midpoint so afternoon naps
+        # do not distort circadian midpoint / social jetlag calculations.
+        primary_session = max(
+            day_sessions,
+            key=lambda s: (s.sleep_min, (s.end_dt - s.start_dt).total_seconds()),
+        )
+        midpoint_offset = _midpoint_offset_from_midnight(
+            primary_session.start_dt, primary_session.end_dt
+        )
 
         deep_ratio_pct: float | None = None
         if has_stages and total_sleep > 0:
@@ -393,8 +422,10 @@ def aggregate_daily_summaries(
             rem_min=total_rem,
             awake_min=total_awake,
             has_stages=has_stages,
-            bedtime=earliest_start.strftime("%H:%M"),
-            wake_time=latest_end.strftime("%H:%M"),
+            bedtime=primary_session.start_dt.strftime("%H:%M"),
+            wake_time=primary_session.end_dt.strftime("%H:%M"),
+            midpoint=_format_offset_hhmm(midpoint_offset),
+            midpoint_offset_min=round(midpoint_offset, 1),
             session_count=len(day_sessions),
             deep_ratio_pct=deep_ratio_pct,
             achievement_pct=achievement_pct,
@@ -404,36 +435,339 @@ def aggregate_daily_summaries(
     return summaries
 
 
-def calculate_star_rating(summary: DailySleepSummary, target_sleep_min: int) -> int:
-    """Compute a 1–5 star rating from target achievement, deep sleep %, and awake minutes."""
+def calculate_rhythm_metrics(
+    summaries: dict[date, DailySleepSummary],
+    reference_date: date,
+    total_debt_min: int,
+    config: dict[str, Any],
+) -> dict[str, Any]:
+    """Compute Prof. Yanagisawa's circadian rhythm & Social Jetlag (SJL) metrics."""
+    sjl_caution_min = int(config.get("sjl_caution_min", 60))
+    sjl_warning_min = int(config.get("sjl_warning_min", 120))
+
+    weekday_offsets: list[float] = []
+    weekend_offsets: list[float] = []
+    for wake_day, summary in sorted(summaries.items()):
+        if wake_day.weekday() in (5, 6):
+            weekend_offsets.append(summary.midpoint_offset_min)
+        else:
+            weekday_offsets.append(summary.midpoint_offset_min)
+
+    weekday_avg = (
+        sum(weekday_offsets) / len(weekday_offsets) if weekday_offsets else None
+    )
+    weekend_avg = (
+        sum(weekend_offsets) / len(weekend_offsets) if weekend_offsets else None
+    )
+
+    social_jetlag_min: int | None = None
+    if weekday_avg is not None and weekend_avg is not None:
+        social_jetlag_min = round(abs(weekend_avg - weekday_avg))
+
+    if social_jetlag_min is None:
+        sjl_level = "insufficient"
+        sjl_label = "計測中"
+        sjl_color = "#94a3b8"
+        sjl_note = "平日と休日の両方の睡眠記録が揃うと、社会的時差ボケを自動算出します。"
+    elif social_jetlag_min < sjl_caution_min:
+        sjl_level = "good"
+        sjl_label = "体内時計 安定"
+        sjl_color = "#34d399"
+        sjl_note = "平日と休日の睡眠中央時刻のズレが1時間未満で、体内時計が安定しています。"
+    elif social_jetlag_min < sjl_warning_min:
+        sjl_level = "caution"
+        sjl_label = "やや時差ボケ"
+        sjl_color = "#fbbf24"
+        sjl_note = "平日と休日のズレが1時間以上あります。休日は遅起きだけでなく「早寝遅起き」を意識しましょう。"
+    else:
+        sjl_level = "warning"
+        sjl_label = "社会的時差ボケ注意"
+        sjl_color = "#f87171"
+        sjl_note = "平日と休日のズレが2時間以上あり、月曜のだるさや不調の原因になります。休日の起床を近づけ、早寝で補いましょう。"
+
+    # 7-day regularity (spread of sleep midpoint) & 7-day average sleep duration
+    recent_7_start = reference_date - timedelta(days=6)
+    recent_7_list = [s for d, s in sorted(summaries.items()) if d >= recent_7_start]
+    spread_pool = recent_7_list if len(recent_7_list) >= 2 else list(summaries.values())
+
+    if len(spread_pool) >= 2:
+        offsets = [s.midpoint_offset_min for s in spread_pool]
+        midpoint_spread_min: int | None = round(max(offsets) - min(offsets))
+        if midpoint_spread_min <= 60:
+            regularity_label = "規則的"
+        elif midpoint_spread_min <= 120:
+            regularity_label = "やや変動"
+        else:
+            regularity_label = "不規則"
+    else:
+        midpoint_spread_min = None
+        regularity_label = "計測中"
+
+    avg_sleep_7d_min: int | None = (
+        round(sum(s.sleep_min for s in recent_7_list) / len(recent_7_list))
+        if recent_7_list
+        else None
+    )
+
+    # Prof. Yanagisawa's debt recovery rule of thumb: ~4 days per 1 hour of sleep debt
+    repay_days_estimate = (
+        max(1, math.ceil((total_debt_min / 60.0) * 4.0)) if total_debt_min > 0 else 0
+    )
+
+    return {
+        "weekday_midpoint": _format_offset_hhmm(weekday_avg) if weekday_avg is not None else None,
+        "weekend_midpoint": _format_offset_hhmm(weekend_avg) if weekend_avg is not None else None,
+        "weekday_count": len(weekday_offsets),
+        "weekend_count": len(weekend_offsets),
+        "social_jetlag_min": social_jetlag_min,
+        "social_jetlag_level": sjl_level,
+        "social_jetlag_label": sjl_label,
+        "social_jetlag_color": sjl_color,
+        "social_jetlag_note": sjl_note,
+        "caution_threshold_min": sjl_caution_min,
+        "warning_threshold_min": sjl_warning_min,
+        "midpoint_spread_min": midpoint_spread_min,
+        "regularity_label": regularity_label,
+        "avg_sleep_7d_min": avg_sleep_7d_min,
+        "repay_days_estimate": repay_days_estimate,
+    }
+
+
+def calculate_star_rating(
+    summary: DailySleepSummary,
+    target_sleep_min: int,
+    *,
+    social_jetlag_min: int | None = None,
+    sjl_warning_min: int = 120,
+) -> tuple[int, list[dict[str, str]]]:
+    """Compute a 1–5 star rating and transparent factor breakdown.
+
+    Factors (grounded in Yanagisawa sleep science):
+    - Sleep quantity (primary): achievement % vs target_sleep_min
+    - Deep sleep ratio >= 20%: +1
+    - Awake time >= 30 min: -1
+    - Social Jetlag >= 120 min (2h+ weekday/weekend midpoint shift): -1
+    """
     ratio = summary.sleep_min / target_sleep_min if target_sleep_min > 0 else 0.0
+    factors: list[dict[str, str]] = []
+
+    if ratio >= 1.0:
+        factors.append({"label": f"睡眠量 {summary.achievement_pct:.0f}%", "tone": "good"})
+    elif ratio >= 0.9:
+        factors.append({"label": f"睡眠量 {summary.achievement_pct:.0f}%", "tone": "warn"})
+    else:
+        factors.append({"label": f"睡眠量不足 {summary.achievement_pct:.0f}%", "tone": "alert"})
 
     if not summary.has_stages:
         if ratio >= 1.0:
-            return 5
-        if ratio >= 0.9:
-            return 4
-        if ratio >= 0.8:
-            return 3
-        if ratio >= 0.7:
-            return 2
-        return 1
-
-    if ratio >= 1.0:
-        score = 4
-    elif ratio >= 0.9:
-        score = 3
-    elif ratio >= 0.8:
-        score = 2
+            score = 5
+        elif ratio >= 0.9:
+            score = 4
+        elif ratio >= 0.8:
+            score = 3
+        elif ratio >= 0.7:
+            score = 2
+        else:
+            score = 1
     else:
-        score = 1
+        if ratio >= 1.0:
+            score = 4
+        elif ratio >= 0.9:
+            score = 3
+        elif ratio >= 0.8:
+            score = 2
+        else:
+            score = 1
 
-    if summary.deep_ratio_pct is not None and summary.deep_ratio_pct >= 20.0:
-        score += 1
-    if summary.awake_min >= 30:
-        score -= 1
+        if summary.deep_ratio_pct is not None and summary.deep_ratio_pct >= 20.0:
+            score += 1
+            factors.append({"label": f"深睡眠 {summary.deep_ratio_pct:.0f}% (+1)", "tone": "good"})
+        elif summary.deep_ratio_pct is not None:
+            factors.append({"label": f"深睡眠 {summary.deep_ratio_pct:.0f}%", "tone": "warn"})
 
-    return max(1, min(5, score))
+        if summary.awake_min >= 30:
+            score -= 1
+            factors.append({"label": f"中途覚醒 {summary.awake_min}分 (-1)", "tone": "alert"})
+
+    if social_jetlag_min is not None:
+        if social_jetlag_min >= sjl_warning_min:
+            score -= 1
+            factors.append({"label": f"時差ボケ {format_duration_ja(social_jetlag_min)} (-1)", "tone": "alert"})
+        elif social_jetlag_min >= 60:
+            factors.append({"label": f"時差ボケ {format_duration_ja(social_jetlag_min)}", "tone": "warn"})
+        else:
+            factors.append({"label": f"時差ボケ {social_jetlag_min}分", "tone": "good"})
+
+    return max(1, min(5, score)), factors
+
+
+def build_action_timeline(
+    recommended_bedtime_dt: datetime,
+    target_wake_dt: datetime,
+    config: dict[str, Any],
+) -> list[dict[str, str]]:
+    """Build evening-to-morning subtractive sleep hygiene timeline based on Yanagisawa's method."""
+    caffeine_before = int(config.get("caffeine_before_min", 360))
+    dinner_before = int(config.get("dinner_before_min", 240))
+    bath_before = int(config.get("bath_before_min", 90))
+    wind_down_before = int(config.get("wind_down_before_min", 30))
+
+    caffeine_dt = recommended_bedtime_dt - timedelta(minutes=caffeine_before)
+    dinner_dt = recommended_bedtime_dt - timedelta(minutes=dinner_before)
+    bath_dt = recommended_bedtime_dt - timedelta(minutes=bath_before)
+    wind_down_dt = recommended_bedtime_dt - timedelta(minutes=wind_down_before)
+
+    return [
+        {
+            "key": "caffeine",
+            "time": caffeine_dt.strftime("%H:%M"),
+            "title": "カフェイン終了",
+            "detail": f"就寝{caffeine_before // 60}時間前まで（コーヒー・緑茶・エナジードリンク）",
+        },
+        {
+            "key": "dinner",
+            "time": dinner_dt.strftime("%H:%M"),
+            "title": "夕食を終える目安",
+            "detail": f"就寝{dinner_before // 60}時間前までに消化を落ち着かせる（寝酒はNG）",
+        },
+        {
+            "key": "bath",
+            "time": bath_dt.strftime("%H:%M"),
+            "title": "入浴（40℃・10〜15分）",
+            "detail": f"就寝{bath_before}分前までに浸かり、深部体温の放熱で自然な眠気へ",
+        },
+        {
+            "key": "wind_down",
+            "time": wind_down_dt.strftime("%H:%M"),
+            "title": "消灯・入眠ルーティン",
+            "detail": f"就寝{wind_down_before}分前にスマホ終了・照明を暖色/暗めへ",
+        },
+        {
+            "key": "bedtime",
+            "time": recommended_bedtime_dt.strftime("%H:%M"),
+            "title": "推奨就寝時刻",
+            "detail": "寝室は「暗い・静か・快適温度」に整えて就寝",
+        },
+        {
+            "key": "morning_light",
+            "time": target_wake_dt.strftime("%H:%M"),
+            "title": "起床＆朝の太陽光を浴びる",
+            "detail": "起床後すぐカーテンを開け、体内時計をリセット",
+        },
+    ]
+
+
+def build_yanagisawa_advice(
+    *,
+    synced: bool,
+    latest: DailySleepSummary | None,
+    target_sleep_min: int,
+    total_debt_min: int,
+    rhythm: dict[str, Any],
+    is_weekend_tomorrow: bool,
+    quality_bonus_reasons: list[str],
+) -> list[dict[str, str]]:
+    """Select the top 2–3 actionable coaching points grounded in Prof. Yanagisawa's sleep theory."""
+    tips: list[dict[str, str]] = []
+
+    if not synced or latest is None:
+        return [
+            {
+                "principle": "質よりまず量",
+                "title": "まずは目標睡眠時間を確保しましょう",
+                "body": "睡眠は質の工夫だけで短時間を補うことはできません。今夜は基準どおりの就寝時刻を目安に休みましょう。",
+                "tone": "info",
+            },
+            {
+                "principle": "減点法の睡眠",
+                "title": "眠りを妨げる要因を1つ減らす",
+                "body": "就寝6時間前以降のカフェイン、寝酒、就寝直前の強い光を避けるだけで入眠と深い睡眠が安定します。",
+                "tone": "info",
+            },
+        ]
+
+    sjl = rhythm.get("social_jetlag_min")
+    if sjl is not None and sjl >= rhythm["warning_threshold_min"]:
+        tips.append(
+            {
+                "principle": "社会的時差ボケ対策",
+                "title": f"平日と休日のズレが {format_duration_ja(sjl)} あります",
+                "body": "休日の「遅寝遅起き」は時差ボケと同じ負担を体内時計にかけます。休日に長く眠りたいときは、遅起きではなく「早寝遅起き」で中央時刻のズレを抑えましょう。",
+                "tone": "alert",
+            }
+        )
+    elif sjl is not None and sjl >= rhythm["caution_threshold_min"]:
+        tips.append(
+            {
+                "principle": "早寝遅起き",
+                "title": f"睡眠リズムに {format_duration_ja(sjl)} のズレが出ています",
+                "body": "理想は平日と休日のズレを1時間未満に収めることです。休日前夜も夜更かしを控え、起床時刻の差を縮めてみましょう。",
+                "tone": "warn",
+            }
+        )
+
+    if total_debt_min >= 60:
+        est_days = rhythm.get("repay_days_estimate", 4)
+        tips.append(
+            {
+                "principle": "睡眠負債の返済",
+                "title": f"負債 {total_debt_min}分は週末1日では完済できません",
+                "body": f"1時間の睡眠負債を返すには約4日かかるとされます（目安：約{est_days}日）。睡眠は貯金できないため、今夜から毎日少しずつ前倒しして返済しましょう。",
+                "tone": "alert" if total_debt_min >= 120 else "warn",
+            }
+        )
+
+    if latest.sleep_min < target_sleep_min and len(tips) < 3:
+        tips.append(
+            {
+                "principle": "質よりまず量",
+                "title": "ショートスリーパー化より「量の確保」が最優先",
+                "body": f"最新睡眠は目標より {target_sleep_min - latest.sleep_min}分不足しています。質を上げる工夫より先に、就寝時刻を前倒しして必要時間を確保するのが最も効果的です。",
+                "tone": "warn",
+            }
+        )
+
+    if quality_bonus_reasons and len(tips) < 3:
+        tips.append(
+            {
+                "principle": "睡眠は減点法",
+                "title": "眠りの妨害要因を今夜1つだけ外しましょう",
+                "body": f"直近記録で「{'・'.join(quality_bonus_reasons)}」が見られました。夕方以降のカフェイン・寝酒・室温の暑さ/寒さ・寝床スマホのどれか1つを止めると改善しやすくなります。",
+                "tone": "warn",
+            }
+        )
+
+    if is_weekend_tomorrow and len(tips) < 3:
+        tips.append(
+            {
+                "principle": "休日前夜のコツ",
+                "title": "明日は休日：夜更かしせず早寝でリカバリー",
+                "body": "休日前につい夜更かしすると月曜の朝がつらくなります。今夜いつもより早めに眠れば、体内時計を崩さずにしっかり回復できます。",
+                "tone": "info",
+            }
+        )
+
+    if not tips:
+        tips.append(
+            {
+                "principle": "リズム維持",
+                "title": "量とリズムのバランスが非常に良好です",
+                "body": "睡眠負債がなく体内時計も安定しています。起床後の太陽光と、就寝30分前からの入眠ルーティンをそのまま続けましょう。",
+                "tone": "good",
+            }
+        )
+
+    if len(tips) < 2:
+        tips.append(
+            {
+                "principle": "睡眠は減点法",
+                "title": "毎晩同じ入眠ルーティンで脳に眠る合図を",
+                "body": "照明を落とす・歯磨き・ストレッチなど就寝前の手順を一定にすると、自然と眠気が訪れやすくなります。",
+                "tone": "info",
+            }
+        )
+
+    return tips[:3]
 
 
 def _determine_status(
@@ -442,15 +776,23 @@ def _determine_status(
     debt_repay_min: int,
     quality_reasons: list[str],
     lookback_days: int,
+    social_jetlag_min: int | None = None,
+    sjl_warning_min: int = 120,
 ) -> dict[str, str]:
     total_advance = debt_repay_min + quality_bonus_min
+    sjl_suffix = ""
+    if social_jetlag_min is not None and social_jetlag_min >= sjl_warning_min:
+        sjl_suffix = f" また平日と休日のズレ（{format_duration_ja(social_jetlag_min)}）が大きいため、早寝でリズムを整えましょう。"
 
     if sleep_debt_min == 0 and quality_bonus_min == 0:
         return {
             "key": "good",
             "label": "良好",
             "color": "#34d399",
-            "comment": "睡眠リズムが整っています。このペースをキープしましょう。",
+            "comment": (
+                "睡眠量・リズムともに良好です。このペースをキープしましょう。"
+                + sjl_suffix
+            ),
         }
 
     if sleep_debt_min >= 120:
@@ -460,7 +802,8 @@ def _determine_status(
             "color": "#f87171",
             "comment": (
                 f"直近{lookback_days}日間で{sleep_debt_min}分の睡眠負債が溜まっています。"
-                f"今夜は{total_advance}分早めに布団に入りましょう。"
+                f"今夜は{total_advance}分早めに布団に入り、数日かけて返済しましょう。"
+                + sjl_suffix
             ),
         }
 
@@ -472,26 +815,29 @@ def _determine_status(
             "comment": (
                 f"直近{lookback_days}日間で{sleep_debt_min}分の睡眠負債があります。"
                 f"今夜は{total_advance}分前倒しして早めに休みましょう。"
+                + sjl_suffix
             ),
         }
 
-    # sleep_debt_min < 60 (either mild debt, quality recovery bonus, or both)
     if sleep_debt_min > 0 and quality_bonus_min > 0:
         reason_text = "・".join(quality_reasons)
         comment = (
             f"睡眠負債{sleep_debt_min}分に加え{reason_text}のため、"
             f"今夜は{total_advance}分早めに就寝して回復を促しましょう。"
+            + sjl_suffix
         )
     elif quality_bonus_min > 0:
         reason_text = "・".join(quality_reasons)
         comment = (
             f"睡眠時間は確保できていますが、{reason_text}のため"
             f"今夜は{quality_bonus_min}分長めに休みましょう。"
+            + sjl_suffix
         )
     else:
         comment = (
             f"直近{lookback_days}日間で{sleep_debt_min}分の睡眠負債があります。"
             f"今夜は{debt_repay_min}分早めに就寝するのがおすすめです。"
+            + sjl_suffix
         )
 
     return {
@@ -523,6 +869,7 @@ def _build_history_7d(
                     "label": day_label,
                     "sleep_min": s.sleep_min,
                     "achievement_pct": s.achievement_pct,
+                    "midpoint": s.midpoint,
                     "has_data": True,
                     "stages": {
                         "deep_min": s.deep_min,
@@ -539,6 +886,7 @@ def _build_history_7d(
                     "label": day_label,
                     "sleep_min": None,
                     "achievement_pct": None,
+                    "midpoint": None,
                     "has_data": False,
                     "stages": None,
                 }
@@ -552,6 +900,7 @@ def _build_history_14d(summaries: dict[date, DailySleepSummary]) -> list[dict[st
             "date": s.wake_date.isoformat(),
             "bedtime": s.bedtime,
             "wake_time": s.wake_time,
+            "midpoint": s.midpoint,
             "sleep_min": s.sleep_min,
             "achievement_pct": s.achievement_pct,
             "has_stages": s.has_stages,
@@ -574,7 +923,7 @@ def build_dashboard_data(
     now: datetime | None = None,
     unsynced_reason_override: str | None = None,
 ) -> dict[str, Any]:
-    """Compute sleep recommendation, status, ratings, and full dashboard payload."""
+    """Compute sleep recommendation, social jetlag, star ratings, timeline, and dashboard payload."""
     tz_name = config.get("timezone", "Asia/Tokyo")
     tz = ZoneInfo(tz_name)
     now_dt = now.astimezone(tz) if now is not None else datetime.now(tz)
@@ -588,6 +937,7 @@ def build_dashboard_data(
     max_advance_min = int(config["max_advance_min"])
     quality_bonus_cfg = int(config["quality_bonus_min"])
     wind_down_before_min = int(config["wind_down_before_min"])
+    sjl_warning_min = int(config.get("sjl_warning_min", 120))
 
     tomorrow = today + timedelta(days=1)
     is_weekend_tomorrow = tomorrow.weekday() in (5, 6)
@@ -610,7 +960,7 @@ def build_dashboard_data(
     history_7d = _build_history_7d(summaries, today)
     history_14d = _build_history_14d(summaries)
 
-    # Unsynced branch: no recent sleep record found within lookback window (or Drive fetch empty)
+    # Unsynced branch
     if unsynced_reason_override or not recent_summaries:
         reason = (
             unsynced_reason_override
@@ -620,13 +970,24 @@ def build_dashboard_data(
         fallback_wind_down_dt = fallback_bedtime_dt - timedelta(
             minutes=wind_down_before_min
         )
+        rhythm = calculate_rhythm_metrics(summaries, today, 0, config)
+        timeline = build_action_timeline(fallback_bedtime_dt, target_wake_dt, config)
+        advice = build_yanagisawa_advice(
+            synced=False,
+            latest=None,
+            target_sleep_min=target_sleep_min,
+            total_debt_min=0,
+            rhythm=rhythm,
+            is_weekend_tomorrow=is_weekend_tomorrow,
+            quality_bonus_reasons=[],
+        )
         notif_title = "⚠️ 睡眠データが未同期です"
         notif_body = (
             f"直近の記録が見つかりません｜基準就寝目安 {fallback_bedtime_dt.strftime('%H:%M')} "
             f"（消灯 {fallback_wind_down_dt.strftime('%H:%M')}）"
         )
         return {
-            "schema_version": 1,
+            "schema_version": 2,
             "generated_at": now_dt.isoformat(timespec="seconds"),
             "date": today.isoformat(),
             "timezone": tz_name,
@@ -668,6 +1029,9 @@ def build_dashboard_data(
                     for d in lookback_dates
                 ],
             },
+            "rhythm": rhythm,
+            "action_timeline": timeline,
+            "yanagisawa_advice": advice,
             "history_7d": history_7d,
             "history_14d": history_14d,
             "notification_preview": {
@@ -707,27 +1071,52 @@ def build_dashboard_data(
     recommended_bedtime_dt = target_wake_dt - timedelta(minutes=recommended_sleep_min)
     wind_down_dt = recommended_bedtime_dt - timedelta(minutes=wind_down_before_min)
 
+    rhythm = calculate_rhythm_metrics(summaries, today, total_debt_min, config)
+    timeline = build_action_timeline(recommended_bedtime_dt, target_wake_dt, config)
+
     status = _determine_status(
         sleep_debt_min=total_debt_min,
         quality_bonus_min=quality_bonus_applied,
         debt_repay_min=debt_repay_min,
         quality_reasons=quality_bonus_reasons,
         lookback_days=debt_lookback_days,
+        social_jetlag_min=rhythm["social_jetlag_min"],
+        sjl_warning_min=sjl_warning_min,
     )
-    stars = calculate_star_rating(latest, target_sleep_min)
+    stars, star_factors = calculate_star_rating(
+        latest,
+        target_sleep_min,
+        social_jetlag_min=rhythm["social_jetlag_min"],
+        sjl_warning_min=sjl_warning_min,
+    )
+    advice = build_yanagisawa_advice(
+        synced=True,
+        latest=latest,
+        target_sleep_min=target_sleep_min,
+        total_debt_min=total_debt_min,
+        rhythm=rhythm,
+        is_weekend_tomorrow=is_weekend_tomorrow,
+        quality_bonus_reasons=quality_bonus_reasons,
+    )
 
     bedtime_str = recommended_bedtime_dt.strftime("%H:%M")
     wind_down_str = wind_down_dt.strftime("%H:%M")
     debt_label = f"負債 -{total_debt_min}分" if total_debt_min > 0 else "負債 0分"
+    sjl_min = rhythm["social_jetlag_min"]
+    sjl_part = (
+        f"｜時差ボケ {format_duration_ja(sjl_min)}"
+        if sjl_min is not None and sjl_min >= sjl_warning_min
+        else ""
+    )
 
     notif_title = f"🌙 今夜は {bedtime_str} までに就寝がおすすめ"
     notif_body = (
         f"消灯目安 {wind_down_str}｜最新睡眠 {format_duration_ja(latest.sleep_min)}"
-        f"（{format_stars(stars)}）｜{debt_label}"
+        f"（{format_stars(stars)}）｜{debt_label}{sjl_part}"
     )
 
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "generated_at": now_dt.isoformat(timespec="seconds"),
         "date": today.isoformat(),
         "timezone": tz_name,
@@ -756,10 +1145,12 @@ def build_dashboard_data(
             "date": latest.wake_date.isoformat(),
             "bedtime": latest.bedtime,
             "wake_time": latest.wake_time,
+            "midpoint": latest.midpoint,
             "sleep_min": latest.sleep_min,
             "target_sleep_min": target_sleep_min,
             "achievement_pct": latest.achievement_pct,
             "stars": stars,
+            "star_factors": star_factors,
             "has_stages": latest.has_stages,
             "deep_ratio_pct": latest.deep_ratio_pct,
             "stages": {
@@ -776,6 +1167,9 @@ def build_dashboard_data(
             "days_with_data": len(recent_summaries),
             "daily_breakdown": daily_breakdown,
         },
+        "rhythm": rhythm,
+        "action_timeline": timeline,
+        "yanagisawa_advice": advice,
         "history_7d": history_7d,
         "history_14d": history_14d,
         "notification_preview": {
@@ -831,7 +1225,6 @@ def download_latest_backup_from_drive(
         logger.warning("No ZIP files found in Drive folder %s", folder_id)
         return None
 
-    # Prefer filenames matching "Health Connect" if present; otherwise latest ZIP
     hc_zips = [f for f in zip_files if "health connect" in f.get("name", "").lower()]
     selected = hc_zips[0] if hc_zips else zip_files[0]
     logger.info(
@@ -878,7 +1271,6 @@ def send_web_push(
     if not (sub_claim.startswith("mailto:") or sub_claim.startswith("https://")):
         sub_claim = f"mailto:{sub_claim}"
 
-    # Support escaped newlines in PEM keys stored as single-line secrets
     if "\\n" in priv_raw and "BEGIN" in priv_raw:
         priv_raw = priv_raw.replace("\\n", "\n")
 

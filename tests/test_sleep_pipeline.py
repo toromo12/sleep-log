@@ -405,3 +405,88 @@ def test_generate_vapid_keypair_format() -> None:
     assert len(pub) == 87  # 65 bytes uncompressed P-256 point in base64url without padding
     assert len(priv) == 43  # 32 bytes private scalar in base64url without padding
     assert "=" not in pub and "=" not in priv
+
+
+def test_social_jetlag_star_deduction_and_timeline(tmp_path: Path) -> None:
+    """Verify 2h+ Social Jetlag deducts 1 star, triggers warning advice, and computes evening timeline."""
+    now = datetime(2026, 12, 16, 19, 50, tzinfo=JST)
+    sessions_spec = [
+        # Sat 12/12 (weekend): 03:00 - 11:00 -> midpoint 07:00
+        {
+            "start": datetime(2026, 12, 12, 3, 0, tzinfo=JST),
+            "end": datetime(2026, 12, 12, 11, 0, tzinfo=JST),
+            "stages": [(5, 110), (4, 260), (6, 110)],
+        },
+        # Sun 12/13 (weekend): 03:00 - 11:00 -> midpoint 07:00
+        {
+            "start": datetime(2026, 12, 13, 3, 0, tzinfo=JST),
+            "end": datetime(2026, 12, 13, 11, 0, tzinfo=JST),
+            "stages": [(5, 110), (4, 260), (6, 110)],
+        },
+        # Mon 12/14 (weekday): 00:00 - 08:00 -> midpoint 04:00 (diff vs weekend = 180 min >= 120 min!)
+        {
+            "start": datetime(2026, 12, 14, 0, 0, tzinfo=JST),
+            "end": datetime(2026, 12, 14, 8, 0, tzinfo=JST),
+            "stages": [(5, 110), (4, 260), (6, 110)],
+        },
+        # Wed 12/16 (weekday): 00:00 - 08:00 -> 480 min (100%+), deep 22.9% -> normally 5 stars, -1 for SJL = 4 stars
+        {
+            "start": datetime(2026, 12, 16, 0, 0, tzinfo=JST),
+            "end": datetime(2026, 12, 16, 8, 0, tzinfo=JST),
+            "stages": [(5, 110), (4, 260), (6, 110)],
+        },
+    ]
+
+    db_path = _create_dummy_health_connect_db(tmp_path / "sjl.db", sessions_spec)
+    sessions = parse_sleep_sessions_from_db(db_path)
+    config = load_config(REPO_ROOT / "config.json")
+    data = build_dashboard_data(sessions, config, now=now)
+
+    rhythm = data["rhythm"]
+    assert rhythm["weekday_midpoint"] == "04:00"
+    assert rhythm["weekend_midpoint"] == "07:00"
+    assert rhythm["social_jetlag_min"] == 180
+    assert rhythm["social_jetlag_level"] == "warning"
+
+    # Normally 5 stars (480m >= 450m + deep >= 20%), reduced by 1 due to 180m SJL -> 4 stars
+    assert data["latest_sleep"]["stars"] == 4
+    assert any("時差ボケ" in f["label"] and "(-1)" in f["label"] for f in data["latest_sleep"]["star_factors"])
+    assert "時差ボケ 3時間0分" in data["notification_preview"]["body"]
+    assert any(tip["principle"] == "社会的時差ボケ対策" for tip in data["yanagisawa_advice"])
+
+    # Verify subtractive sleep hygiene timeline relative to bedtime 00:30 & wake 08:00
+    timeline_by_key = {item["key"]: item["time"] for item in data["action_timeline"]}
+    assert timeline_by_key["caffeine"] == "18:30"
+    assert timeline_by_key["dinner"] == "20:30"
+    assert timeline_by_key["bath"] == "23:00"
+    assert timeline_by_key["wind_down"] == "00:00"
+    assert timeline_by_key["bedtime"] == "00:30"
+    assert timeline_by_key["morning_light"] == "08:00"
+
+
+def test_nap_does_not_distort_primary_sleep_midpoint(tmp_path: Path) -> None:
+    """Verify an afternoon nap adds to total sleep minutes without shifting circadian sleep midpoint."""
+    now = datetime(2026, 12, 16, 19, 50, tzinfo=JST)
+    sessions_spec = [
+        # Night sleep: 00:00 - 07:30 -> midpoint 03:45
+        {
+            "start": datetime(2026, 12, 16, 0, 0, tzinfo=JST),
+            "end": datetime(2026, 12, 16, 7, 30, tzinfo=JST),
+            "stages": [(5, 100), (4, 250), (6, 100)],
+        },
+        # Afternoon power nap: 14:00 - 14:20
+        {
+            "start": datetime(2026, 12, 16, 14, 0, tzinfo=JST),
+            "end": datetime(2026, 12, 16, 14, 20, tzinfo=JST),
+            "stages": [(4, 20)],
+        },
+    ]
+    db_path = _create_dummy_health_connect_db(tmp_path / "nap.db", sessions_spec)
+    sessions = parse_sleep_sessions_from_db(db_path)
+    config = load_config(REPO_ROOT / "config.json")
+    data = build_dashboard_data(sessions, config, now=now)
+
+    assert data["latest_sleep"]["sleep_min"] == 470
+    assert data["latest_sleep"]["midpoint"] == "03:45"
+    assert data["rhythm"]["weekday_midpoint"] == "03:45"
+

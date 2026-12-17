@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "generated_at": "2026-12-16T19:50:00+09:00",
   "date": "2026-12-16",
   "timezone": "Asia/Tokyo",
@@ -33,10 +33,25 @@
     "date": "2026-12-16",
     "bedtime": "00:58",
     "wake_time": "08:02",
+    "midpoint": "04:30",
     "sleep_min": 409,
     "target_sleep_min": 450,
     "achievement_pct": 90.9,
     "stars": 4,
+    "star_factors": [
+      {
+        "label": "睡眠量 91%",
+        "tone": "warn"
+      },
+      {
+        "label": "深睡眠 22% (+1)",
+        "tone": "good"
+      },
+      {
+        "label": "時差ボケ 1時間1分",
+        "tone": "warn"
+      }
+    ],
     "has_stages": true,
     "deep_ratio_pct": 21.8,
     "stages": {
@@ -69,12 +84,82 @@
       }
     ]
   },
+  "rhythm": {
+    "weekday_midpoint": "04:19",
+    "weekend_midpoint": "05:20",
+    "weekday_count": 5,
+    "weekend_count": 2,
+    "social_jetlag_min": 61,
+    "social_jetlag_level": "caution",
+    "social_jetlag_label": "やや時差ボケ",
+    "social_jetlag_color": "#fbbf24",
+    "social_jetlag_note": "平日と休日のズレが1時間以上あります。休日は遅起きだけでなく「早寝遅起き」を意識しましょう。",
+    "caution_threshold_min": 60,
+    "warning_threshold_min": 120,
+    "midpoint_spread_min": 78,
+    "regularity_label": "やや変動",
+    "avg_sleep_7d_min": 443,
+    "repay_days_estimate": 3
+  },
+  "action_timeline": [
+    {
+      "key": "caffeine",
+      "time": "18:14",
+      "title": "カフェイン終了",
+      "detail": "就寝6時間前まで（コーヒー・緑茶・エナジードリンク）"
+    },
+    {
+      "key": "dinner",
+      "time": "20:14",
+      "title": "夕食を終える目安",
+      "detail": "就寝4時間前までに消化を落ち着かせる（寝酒はNG）"
+    },
+    {
+      "key": "bath",
+      "time": "22:44",
+      "title": "入浴（40℃・10〜15分）",
+      "detail": "就寝90分前までに浸かり、深部体温の放熱で自然な眠気へ"
+    },
+    {
+      "key": "wind_down",
+      "time": "23:44",
+      "title": "消灯・入眠ルーティン",
+      "detail": "就寝30分前にスマホ終了・照明を暖色/暗めへ"
+    },
+    {
+      "key": "bedtime",
+      "time": "00:14",
+      "title": "推奨就寝時刻",
+      "detail": "寝室は「暗い・静か・快適温度」に整えて就寝"
+    },
+    {
+      "key": "morning_light",
+      "time": "08:00",
+      "title": "起床＆朝の太陽光を浴びる",
+      "detail": "起床後すぐカーテンを開け、体内時計をリセット"
+    }
+  ],
+  "yanagisawa_advice": [
+    {
+      "principle": "早寝遅起き",
+      "title": "睡眠リズムに 1時間1分 のズレが出ています",
+      "body": "理想は平日と休日のズレを1時間未満に収めることです。休日前夜も夜更かしを控え、起床時刻の差を縮めてみましょう。",
+      "tone": "warn"
+    },
+    {
+      "principle": "質よりまず量",
+      "title": "ショートスリーパー化より「量の確保」が最優先",
+      "body": "最新睡眠は目標より 41分不足しています。質を上げる工夫より先に、就寝時刻を前倒しして必要時間を確保するのが最も効果的です。",
+      "tone": "warn"
+    }
+  ],
   "history_7d": [
     {
       "date": "2026-12-10",
       "label": "12/10(木)",
       "sleep_min": 428,
       "achievement_pct": 95.1,
+      "midpoint": "04:16",
       "has_data": true,
       "stages": {
         "deep_min": 88,
@@ -88,6 +173,7 @@
       "label": "12/11(金)",
       "sleep_min": 385,
       "achievement_pct": 85.6,
+      "midpoint": "04:36",
       "has_data": true,
       "stages": {
         "deep_min": 72,
@@ -101,6 +187,7 @@
       "label": "12/12(土)",
       "sleep_min": 495,
       "achievement_pct": 110.0,
+      "midpoint": "05:18",
       "has_data": true,
       "stages": {
         "deep_min": 110,
@@ -114,6 +201,7 @@
       "label": "12/13(日)",
       "sleep_min": 472,
       "achievement_pct": 104.9,
+      "midpoint": "05:22",
       "has_data": true,
       "stages": {
         "deep_min": 102,
@@ -127,6 +215,7 @@
       "label": "12/14(月)",
       "sleep_min": 462,
       "achievement_pct": 102.7,
+      "midpoint": "04:04",
       "has_data": true,
       "stages": {
         "deep_min": 96,
@@ -140,6 +229,7 @@
       "label": "12/15(火)",
       "sleep_min": 452,
       "achievement_pct": 100.4,
+      "midpoint": "04:08",
       "has_data": true,
       "stages": {
         "deep_min": 94,
@@ -153,6 +243,7 @@
       "label": "12/16(水)",
       "sleep_min": 409,
       "achievement_pct": 90.9,
+      "midpoint": "04:30",
       "has_data": true,
       "stages": {
         "deep_min": 89,
@@ -167,6 +258,7 @@
       "date": "2026-12-10",
       "bedtime": "00:35",
       "wake_time": "07:57",
+      "midpoint": "04:16",
       "sleep_min": 428,
       "achievement_pct": 95.1,
       "has_stages": true,
@@ -183,6 +275,7 @@
       "date": "2026-12-11",
       "bedtime": "01:12",
       "wake_time": "07:59",
+      "midpoint": "04:36",
       "sleep_min": 385,
       "achievement_pct": 85.6,
       "has_stages": true,
@@ -197,8 +290,9 @@
     },
     {
       "date": "2026-12-12",
-      "bedtime": "00:48",
-      "wake_time": "09:15",
+      "bedtime": "01:05",
+      "wake_time": "09:32",
+      "midpoint": "05:18",
       "sleep_min": 495,
       "achievement_pct": 110.0,
       "has_stages": true,
@@ -213,8 +307,9 @@
     },
     {
       "date": "2026-12-13",
-      "bedtime": "01:05",
-      "wake_time": "09:08",
+      "bedtime": "01:20",
+      "wake_time": "09:23",
+      "midpoint": "05:22",
       "sleep_min": 472,
       "achievement_pct": 104.9,
       "has_stages": true,
@@ -231,6 +326,7 @@
       "date": "2026-12-14",
       "bedtime": "00:08",
       "wake_time": "08:00",
+      "midpoint": "04:04",
       "sleep_min": 462,
       "achievement_pct": 102.7,
       "has_stages": true,
@@ -247,6 +343,7 @@
       "date": "2026-12-15",
       "bedtime": "00:15",
       "wake_time": "08:00",
+      "midpoint": "04:08",
       "sleep_min": 452,
       "achievement_pct": 100.4,
       "has_stages": true,
@@ -263,6 +360,7 @@
       "date": "2026-12-16",
       "bedtime": "00:58",
       "wake_time": "08:02",
+      "midpoint": "04:30",
       "sleep_min": 409,
       "achievement_pct": 90.9,
       "has_stages": true,

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#090d16" />
-  <meta name="description" content="ヘルスコネクトの睡眠データをもとに、今夜の推奨就寝時刻・消灯目安・睡眠負債を確認できるモバイル向けダッシュボード" />
+  <meta name="description" content="ヘルスコネクトの睡眠データと柳沢正史先生の睡眠理論をもとに、今夜の推奨就寝時刻・社会的時差ボケ・行動タイムラインを確認できるモバイル向けダッシュボード" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>睡眠アドバイス — 今夜の就寝ガイド</title>
@@ -105,31 +105,103 @@
           <div id="latest-stars" class="star-rating" aria-label="睡眠評価"></div>
         </div>
 
-        <div id="latest-body" class="summary-grid">
-          <div class="summary-cell">
-            <span class="cell-label">実睡眠時間</span>
-            <span id="latest-duration" class="cell-value large">--</span>
-          </div>
-          <div class="summary-cell">
-            <span class="cell-label">目標達成率</span>
-            <span id="latest-achievement" class="cell-value large">--%</span>
-            <div class="progress-track" aria-hidden="true">
-              <div id="achievement-fill" class="progress-fill" style="width: 0%"></div>
+        <div id="latest-body">
+          <div class="summary-grid">
+            <div class="summary-cell">
+              <span class="cell-label">実睡眠時間</span>
+              <span id="latest-duration" class="cell-value large">--</span>
+            </div>
+            <div class="summary-cell">
+              <span class="cell-label">目標達成率</span>
+              <span id="latest-achievement" class="cell-value large">--%</span>
+              <div class="progress-track" aria-hidden="true">
+                <div id="achievement-fill" class="progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="summary-cell">
+              <span class="cell-label" id="debt-label">直近3日間の睡眠負債</span>
+              <span id="debt-total" class="cell-value">--</span>
+              <span id="debt-repay-days" class="cell-sub"></span>
+            </div>
+            <div class="summary-cell">
+              <span class="cell-label">深い睡眠率</span>
+              <span id="latest-deep-ratio" class="cell-value">--</span>
             </div>
           </div>
-          <div class="summary-cell">
-            <span class="cell-label" id="debt-label">直近3日間の睡眠負債</span>
-            <span id="debt-total" class="cell-value">--</span>
-          </div>
-          <div class="summary-cell">
-            <span class="cell-label">深い睡眠率</span>
-            <span id="latest-deep-ratio" class="cell-value">--</span>
-          </div>
+
+          <div id="star-factors" class="factor-strip" aria-label="評価の内訳"></div>
         </div>
 
         <p id="latest-empty" class="empty-note hidden">
           直近の睡眠記録がないため、最新のサマリーは表示できません。
         </p>
+      </section>
+
+      <!-- Circadian Rhythm & Social Jetlag Card (Prof. Yanagisawa's Sleep Theory) -->
+      <section id="rhythm-card" class="card" aria-labelledby="rhythm-heading">
+        <div class="card-top-row">
+          <div>
+            <h2 id="rhythm-heading" class="card-title">体内時計・社会的時差ボケ</h2>
+            <p class="card-subtitle">平日と休日の睡眠中央時刻のズレ（柳沢メソッド）</p>
+          </div>
+          <span id="sjl-badge" class="status-badge">--</span>
+        </div>
+
+        <div class="sjl-headline">
+          <span id="sjl-value" class="sjl-value">--</span>
+          <span id="sjl-unit-hint" class="sjl-hint">目標 1時間未満</span>
+        </div>
+
+        <div class="sjl-gauge" aria-hidden="true">
+          <div class="sjl-gauge-track">
+            <div class="sjl-zone zone-good"></div>
+            <div class="sjl-zone zone-caution"></div>
+            <div class="sjl-zone zone-warn"></div>
+          </div>
+          <div id="sjl-marker" class="sjl-marker hidden" style="left: 0%"></div>
+          <div class="sjl-scale-labels">
+            <span>0分</span>
+            <span>60分（注意）</span>
+            <span>120分（要注意）</span>
+          </div>
+        </div>
+
+        <p id="sjl-note" class="rhythm-note">--</p>
+
+        <div class="hero-metrics rhythm-metrics" role="list">
+          <div class="hero-metric" role="listitem">
+            <span class="metric-label">平日の中央</span>
+            <span id="rhythm-weekday-mid" class="metric-value">--:--</span>
+            <span id="rhythm-weekday-count" class="metric-sub">--</span>
+          </div>
+          <div class="hero-metric" role="listitem">
+            <span class="metric-label">休日の中央</span>
+            <span id="rhythm-weekend-mid" class="metric-value">--:--</span>
+            <span id="rhythm-weekend-count" class="metric-sub">--</span>
+          </div>
+          <div class="hero-metric" role="listitem">
+            <span class="metric-label">7日規則性</span>
+            <span id="rhythm-regularity" class="metric-value">--</span>
+            <span id="rhythm-spread" class="metric-sub">--</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tonight's Subtractive Sleep Hygiene Timeline & Yanagisawa Advice -->
+      <section id="timeline-card" class="card" aria-labelledby="timeline-heading">
+        <div class="card-header compact">
+          <div>
+            <h2 id="timeline-heading" class="card-title">今夜の快眠タイムライン</h2>
+            <p class="card-subtitle">睡眠は「減点法」・推奨就寝から逆算</p>
+          </div>
+        </div>
+
+        <ol id="action-timeline" class="timeline-list"></ol>
+
+        <div class="advice-divider">
+          <h3 class="advice-subheading">データに基づくアドバイス（柳沢理論）</h3>
+          <div id="yanagisawa-advice" class="advice-list"></div>
+        </div>
       </section>
 
       <!-- Sleep Stages Breakdown Card -->
@@ -264,7 +336,7 @@
 
     <footer class="app-footer">
       <p id="footer-updated">最終更新: --</p>
-      <p class="footer-note">Health Connect 自動集計 ・ 個人情報は保存・表示しません</p>
+      <p class="footer-note">Health Connect 自動集計 ・ 柳沢正史先生の睡眠知見に基づく参考ガイド</p>
     </footer>
   </div>
 

@@ -7,5 +7,10 @@
   "debt_repay_ratio": 0.4,
   "max_advance_min": 45,
   "quality_bonus_min": 15,
-  "wind_down_before_min": 30
+  "wind_down_before_min": 30,
+  "sjl_caution_min": 60,
+  "sjl_warning_min": 120,
+  "caffeine_before_min": 360,
+  "dinner_before_min": 240,
+  "bath_before_min": 90
 }

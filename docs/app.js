@@ -1,5 +1,6 @@
 /* Sleep Advice PWA Dashboard Script
- * Renders docs/data.json, 7-day Chart.js bar chart with target line,
+ * Renders docs/data.json (including Prof. Yanagisawa's circadian/SJL metrics,
+ * subtractive sleep hygiene timeline, and dynamic advice), 7-day Chart.js bar chart,
  * and manages Service Worker registration & Web Push subscription.
  */
 
@@ -146,6 +147,7 @@
   function renderLatestSummary(data) {
     const latest = data.latest_sleep;
     const debt = data.debt || {};
+    const rhythm = data.rhythm || {};
 
     if (!latest) {
       $("latest-meta").textContent = "記録なし";
@@ -189,13 +191,17 @@
     $("debt-label").textContent = `直近${lookback}日間の睡眠負債`;
     const totalDebt = Number(debt.total_debt_min || 0);
     const debtEl = $("debt-total");
+    const repayEl = $("debt-repay-days");
     debtEl.className = "cell-value";
     if (totalDebt <= 0) {
       debtEl.textContent = "0分（良好）";
       debtEl.classList.add("is-good");
+      repayEl.textContent = "貯金は不可・維持を継続";
     } else {
       debtEl.textContent = `-${totalDebt}分`;
       debtEl.classList.add(totalDebt >= 60 ? "is-alert" : "is-warn");
+      const estDays = rhythm.repay_days_estimate;
+      repayEl.textContent = estDays ? `完済目安：約${estDays}日` : "";
     }
 
     const deepEl = $("latest-deep-ratio");
@@ -210,6 +216,132 @@
     } else {
       deepEl.textContent = "計測なし";
     }
+
+    const factorStrip = $("star-factors");
+    factorStrip.innerHTML = "";
+    const factors = Array.isArray(latest.star_factors) ? latest.star_factors : [];
+    factors.forEach((f) => {
+      const chip = document.createElement("span");
+      chip.className = `factor-chip tone-${f.tone || "info"}`;
+      chip.textContent = f.label;
+      factorStrip.appendChild(chip);
+    });
+  }
+
+  function renderRhythm(data) {
+    const rhythm = data.rhythm || {};
+    const sjlMin = rhythm.social_jetlag_min;
+
+    const badge = $("sjl-badge");
+    badge.textContent = rhythm.social_jetlag_label || "計測中";
+    const color = rhythm.social_jetlag_color || "#94a3b8";
+    badge.style.color = color;
+    badge.style.backgroundColor = hexToRgba(color, 0.15);
+
+    const sjlValEl = $("sjl-value");
+    const marker = $("sjl-marker");
+    if (sjlMin === null || sjlMin === undefined) {
+      sjlValEl.textContent = "計測中";
+      sjlValEl.style.color = "var(--text-secondary)";
+      marker.classList.add("hidden");
+    } else {
+      sjlValEl.textContent = formatDurationJa(sjlMin);
+      sjlValEl.style.color = color;
+      // Scale spans 0..180 min across 3 equal visual zones (0-60, 60-120, 120-180+)
+      const pct = Math.min(98, Math.max(2, (sjlMin / 180) * 100));
+      marker.style.left = `${pct.toFixed(1)}%`;
+      marker.classList.remove("hidden");
+    }
+
+    $("sjl-note").textContent =
+      rhythm.social_jetlag_note ||
+      "平日と休日の睡眠中央時刻の差から体内時計の安定度を評価します。";
+
+    $("rhythm-weekday-mid").textContent = rhythm.weekday_midpoint || "--:--";
+    $("rhythm-weekday-count").textContent = rhythm.weekday_count
+      ? `直近${rhythm.weekday_count}日平均`
+      : "記録待ち";
+
+    $("rhythm-weekend-mid").textContent = rhythm.weekend_midpoint || "--:--";
+    $("rhythm-weekend-count").textContent = rhythm.weekend_count
+      ? `直近${rhythm.weekend_count}日平均`
+      : "記録待ち";
+
+    $("rhythm-regularity").textContent = rhythm.regularity_label || "計測中";
+    $("rhythm-spread").textContent =
+      rhythm.midpoint_spread_min !== null && rhythm.midpoint_spread_min !== undefined
+        ? `変動幅 ${rhythm.midpoint_spread_min}分`
+        : "2日以上で算出";
+  }
+
+  function renderTimelineAndAdvice(data) {
+    const timelineEl = $("action-timeline");
+    timelineEl.innerHTML = "";
+    const items = Array.isArray(data.action_timeline) ? data.action_timeline : [];
+
+    items.forEach((item) => {
+      const li = document.createElement("li");
+      li.className = "timeline-item";
+      if (item.key === "wind_down" || item.key === "bedtime") {
+        li.classList.add("is-highlight");
+      } else if (item.key === "morning_light") {
+        li.classList.add("is-morning");
+      }
+
+      const timeSpan = document.createElement("span");
+      timeSpan.className = "timeline-time";
+      timeSpan.textContent = item.time || "--:--";
+
+      const rail = document.createElement("div");
+      rail.className = "timeline-rail";
+      rail.setAttribute("aria-hidden", "true");
+      const dot = document.createElement("span");
+      dot.className = "timeline-dot";
+      rail.appendChild(dot);
+
+      const content = document.createElement("div");
+      content.className = "timeline-content";
+      const title = document.createElement("p");
+      title.className = "timeline-title";
+      title.textContent = item.title || "";
+      const detail = document.createElement("p");
+      detail.className = "timeline-detail";
+      detail.textContent = item.detail || "";
+      content.appendChild(title);
+      content.appendChild(detail);
+
+      li.appendChild(timeSpan);
+      li.appendChild(rail);
+      li.appendChild(content);
+      timelineEl.appendChild(li);
+    });
+
+    const adviceEl = $("yanagisawa-advice");
+    adviceEl.innerHTML = "";
+    const tips = Array.isArray(data.yanagisawa_advice) ? data.yanagisawa_advice : [];
+    tips.forEach((tip) => {
+      const box = document.createElement("article");
+      box.className = `advice-item tone-${tip.tone || "info"}`;
+
+      const top = document.createElement("div");
+      top.className = "advice-top";
+      const tag = document.createElement("span");
+      tag.className = "advice-tag";
+      tag.textContent = tip.principle || "睡眠理論";
+      const title = document.createElement("h4");
+      title.className = "advice-title";
+      title.textContent = tip.title || "";
+      top.appendChild(tag);
+      top.appendChild(title);
+
+      const body = document.createElement("p");
+      body.className = "advice-body";
+      body.textContent = tip.body || "";
+
+      box.appendChild(top);
+      box.appendChild(body);
+      adviceEl.appendChild(box);
+    });
   }
 
   function renderStages(data) {
@@ -343,7 +475,8 @@
                 if (!item || !item.has_data || item.sleep_min === null) {
                   return "データなし";
                 }
-                return `${formatDurationJa(item.sleep_min)}（達成率 ${item.achievement_pct}%）`;
+                const mid = item.midpoint ? `｜中央 ${item.midpoint}` : "";
+                return `${formatDurationJa(item.sleep_min)}（達成率 ${item.achievement_pct}%${mid}）`;
               },
             },
           },
@@ -381,6 +514,8 @@
     currentData = data;
     renderHero(data);
     renderLatestSummary(data);
+    renderRhythm(data);
+    renderTimelineAndAdvice(data);
     renderStages(data);
     renderChart(data);
     $("footer-updated").textContent = `最終更新: ${formatTimestampJa(
