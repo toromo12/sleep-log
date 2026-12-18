@@ -1,12 +1,12 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-18T22:23:15+09:00",
-  "date": "2026-12-18",
+  "generated_at": "2026-12-19T01:30:25+09:00",
+  "date": "2026-12-19",
   "timezone": "Asia/Tokyo",
   "update_slot": "evening",
   "update_slot_label": "晩",
-  "synced": true,
-  "unsynced_reason": null,
+  "synced": false,
+  "unsynced_reason": "直近3日間の睡眠記録が見つかりませんでした。",
   "config": {
     "target_sleep_min": 450,
     "wake_up_weekday": "08:00",
@@ -15,61 +15,28 @@
     "wind_down_before_min": 30
   },
   "recommendation": {
-    "bedtime": "01:44",
-    "wind_down_time": "01:14",
+    "bedtime": "02:00",
+    "wind_down_time": "01:30",
     "target_wake_time": "09:30",
-    "target_wake_date": "2026-12-19",
+    "target_wake_date": "2026-12-20",
     "is_weekend_tomorrow": true,
-    "recommended_sleep_min": 466,
-    "debt_repay_min": 16,
+    "recommended_sleep_min": 450,
+    "debt_repay_min": 0,
     "quality_bonus_min": 0,
     "quality_bonus_reasons": [],
     "status": {
-      "key": "slightly_short",
-      "label": "やや不足",
-      "color": "#fbbf24",
-      "comment": "直近3日間で41分の睡眠負債があります。今夜は16分早めに就寝するのがおすすめです。"
+      "key": "unsynced",
+      "label": "データ未同期",
+      "color": "#94a3b8",
+      "comment": "直近3日間の睡眠記録が見つかりませんでした。 ヘルスコネクトのエクスポート設定とGoogleドライブ同期を確認してください。"
     }
   },
-  "latest_sleep": {
-    "date": "2026-12-16",
-    "bedtime": "01:17",
-    "wake_time": "08:16",
-    "midpoint": "04:46",
-    "sleep_min": 409,
-    "target_sleep_min": 450,
-    "achievement_pct": 90.9,
-    "stars": 4,
-    "star_factors": [
-      {
-        "label": "睡眠量 91%",
-        "tone": "warn"
-      },
-      {
-        "label": "深睡眠 28% (+1)",
-        "tone": "good"
-      }
-    ],
-    "has_stages": true,
-    "deep_ratio_pct": 28.1,
-    "stages": {
-      "deep_min": 115,
-      "light_min": 212,
-      "rem_min": 82,
-      "awake_min": 10
-    },
-    "session_count": 1
-  },
+  "latest_sleep": null,
   "debt": {
     "lookback_days": 3,
-    "total_debt_min": 41,
-    "days_with_data": 1,
+    "total_debt_min": 0,
+    "days_with_data": 0,
     "daily_breakdown": [
-      {
-        "date": "2026-12-16",
-        "sleep_min": 409,
-        "debt_min": 41
-      },
       {
         "date": "2026-12-17",
         "sleep_min": null,
@@ -77,6 +44,11 @@
       },
       {
         "date": "2026-12-18",
+        "sleep_min": null,
+        "debt_min": null
+      },
+      {
+        "date": "2026-12-19",
         "sleep_min": null,
         "debt_min": null
       }
@@ -97,36 +69,36 @@
     "midpoint_spread_min": null,
     "regularity_label": "計測中",
     "avg_sleep_7d_min": 409,
-    "repay_days_estimate": 3
+    "repay_days_estimate": 0
   },
   "action_timeline": [
     {
       "key": "caffeine",
-      "time": "19:44",
+      "time": "20:00",
       "title": "カフェイン終了",
       "detail": "就寝6時間前まで（コーヒー・緑茶・エナジードリンク）"
     },
     {
       "key": "dinner",
-      "time": "21:44",
+      "time": "22:00",
       "title": "夕食を終える目安",
       "detail": "就寝4時間前までに消化を落ち着かせる（寝酒はNG）"
     },
     {
       "key": "bath",
-      "time": "00:14",
+      "time": "00:30",
       "title": "入浴（40℃・10〜15分）",
       "detail": "就寝90分前までに浸かり、深部体温の放熱で自然な眠気へ"
     },
     {
       "key": "wind_down",
-      "time": "01:14",
+      "time": "01:30",
       "title": "消灯・入眠ルーティン",
       "detail": "就寝30分前にスマホ終了・照明を暖色/暗めへ"
     },
     {
       "key": "bedtime",
-      "time": "01:44",
+      "time": "02:00",
       "title": "推奨就寝時刻",
       "detail": "寝室は「暗い・静か・快適温度」に整えて就寝"
     },
@@ -140,27 +112,18 @@
   "yanagisawa_advice": [
     {
       "principle": "質よりまず量",
-      "title": "ショートスリーパー化より「量の確保」が最優先",
-      "body": "最新睡眠は目標より 41分不足しています。質を上げる工夫より先に、就寝時刻を前倒しして必要時間を確保するのが最も効果的です。",
-      "tone": "warn"
+      "title": "まずは目標睡眠時間を確保しましょう",
+      "body": "睡眠は質の工夫だけで短時間を補うことはできません。今夜は基準どおりの就寝時刻を目安に休みましょう。",
+      "tone": "info"
     },
     {
-      "principle": "休日前夜のコツ",
-      "title": "明日は休日：夜更かしせず早寝でリカバリー",
-      "body": "休日前につい夜更かしすると月曜の朝がつらくなります。今夜いつもより早めに眠れば、体内時計を崩さずにしっかり回復できます。",
+      "principle": "減点法の睡眠",
+      "title": "眠りを妨げる要因を1つ減らす",
+      "body": "就寝6時間前以降のカフェイン、寝酒、就寝直前の強い光を避けるだけで入眠と深い睡眠が安定します。",
       "tone": "info"
     }
   ],
   "history_7d": [
-    {
-      "date": "2026-12-12",
-      "label": "12/12(土)",
-      "sleep_min": null,
-      "achievement_pct": null,
-      "midpoint": null,
-      "has_data": false,
-      "stages": null
-    },
     {
       "date": "2026-12-13",
       "label": "12/13(日)",
@@ -219,6 +182,15 @@
       "midpoint": null,
       "has_data": false,
       "stages": null
+    },
+    {
+      "date": "2026-12-19",
+      "label": "12/19(土)",
+      "sleep_min": null,
+      "achievement_pct": null,
+      "midpoint": null,
+      "has_data": false,
+      "stages": null
     }
   ],
   "history_14d": [
@@ -241,7 +213,7 @@
     }
   ],
   "notification_preview": {
-    "title": "🌙 今夜は 01:44 までに就寝がおすすめ",
-    "body": "消灯目安 01:14｜最新睡眠 6時間49分（⭐⭐⭐⭐☆）｜負債 -41分"
+    "title": "⚠️ 睡眠データが未同期です",
+    "body": "直近の記録が見つかりません｜基準就寝目安 02:00 （消灯 01:30）"
   }
 }
