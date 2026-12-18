@@ -1,8 +1,10 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-16T19:50:00+09:00",
-  "date": "2026-12-16",
+  "generated_at": "2026-12-18T22:23:15+09:00",
+  "date": "2026-12-18",
   "timezone": "Asia/Tokyo",
+  "update_slot": "evening",
+  "update_slot_label": "晩",
   "synced": true,
   "unsynced_reason": null,
   "config": {
@@ -13,11 +15,11 @@
     "wind_down_before_min": 30
   },
   "recommendation": {
-    "bedtime": "00:14",
-    "wind_down_time": "23:44",
-    "target_wake_time": "08:00",
-    "target_wake_date": "2026-12-17",
-    "is_weekend_tomorrow": false,
+    "bedtime": "01:44",
+    "wind_down_time": "01:14",
+    "target_wake_time": "09:30",
+    "target_wake_date": "2026-12-19",
+    "is_weekend_tomorrow": true,
     "recommended_sleep_min": 466,
     "debt_repay_min": 16,
     "quality_bonus_min": 0,
@@ -31,9 +33,9 @@
   },
   "latest_sleep": {
     "date": "2026-12-16",
-    "bedtime": "00:58",
-    "wake_time": "08:02",
-    "midpoint": "04:30",
+    "bedtime": "01:17",
+    "wake_time": "08:16",
+    "midpoint": "04:46",
     "sleep_min": 409,
     "target_sleep_min": 450,
     "achievement_pct": 90.9,
@@ -44,338 +46,202 @@
         "tone": "warn"
       },
       {
-        "label": "深睡眠 22% (+1)",
+        "label": "深睡眠 28% (+1)",
         "tone": "good"
-      },
-      {
-        "label": "時差ボケ 1時間1分",
-        "tone": "warn"
       }
     ],
     "has_stages": true,
-    "deep_ratio_pct": 21.8,
+    "deep_ratio_pct": 28.1,
     "stages": {
-      "deep_min": 89,
-      "light_min": 225,
-      "rem_min": 95,
-      "awake_min": 15
+      "deep_min": 115,
+      "light_min": 212,
+      "rem_min": 82,
+      "awake_min": 10
     },
     "session_count": 1
   },
   "debt": {
     "lookback_days": 3,
     "total_debt_min": 41,
-    "days_with_data": 3,
+    "days_with_data": 1,
     "daily_breakdown": [
-      {
-        "date": "2026-12-14",
-        "sleep_min": 462,
-        "debt_min": 0
-      },
-      {
-        "date": "2026-12-15",
-        "sleep_min": 452,
-        "debt_min": 0
-      },
       {
         "date": "2026-12-16",
         "sleep_min": 409,
         "debt_min": 41
+      },
+      {
+        "date": "2026-12-17",
+        "sleep_min": null,
+        "debt_min": null
+      },
+      {
+        "date": "2026-12-18",
+        "sleep_min": null,
+        "debt_min": null
       }
     ]
   },
   "rhythm": {
-    "weekday_midpoint": "04:19",
-    "weekend_midpoint": "05:20",
-    "weekday_count": 5,
-    "weekend_count": 2,
-    "social_jetlag_min": 61,
-    "social_jetlag_level": "caution",
-    "social_jetlag_label": "やや時差ボケ",
-    "social_jetlag_color": "#fbbf24",
-    "social_jetlag_note": "平日と休日のズレが1時間以上あります。休日は遅起きだけでなく「早寝遅起き」を意識しましょう。",
+    "weekday_midpoint": "04:46",
+    "weekend_midpoint": null,
+    "weekday_count": 1,
+    "weekend_count": 0,
+    "social_jetlag_min": null,
+    "social_jetlag_level": "insufficient",
+    "social_jetlag_label": "計測中",
+    "social_jetlag_color": "#94a3b8",
+    "social_jetlag_note": "平日と休日の両方の睡眠記録が揃うと、社会的時差ボケを自動算出します。",
     "caution_threshold_min": 60,
     "warning_threshold_min": 120,
-    "midpoint_spread_min": 78,
-    "regularity_label": "やや変動",
-    "avg_sleep_7d_min": 443,
+    "midpoint_spread_min": null,
+    "regularity_label": "計測中",
+    "avg_sleep_7d_min": 409,
     "repay_days_estimate": 3
   },
   "action_timeline": [
     {
       "key": "caffeine",
-      "time": "18:14",
+      "time": "19:44",
       "title": "カフェイン終了",
       "detail": "就寝6時間前まで（コーヒー・緑茶・エナジードリンク）"
     },
     {
       "key": "dinner",
-      "time": "20:14",
+      "time": "21:44",
       "title": "夕食を終える目安",
       "detail": "就寝4時間前までに消化を落ち着かせる（寝酒はNG）"
     },
     {
       "key": "bath",
-      "time": "22:44",
+      "time": "00:14",
       "title": "入浴（40℃・10〜15分）",
       "detail": "就寝90分前までに浸かり、深部体温の放熱で自然な眠気へ"
     },
     {
       "key": "wind_down",
-      "time": "23:44",
+      "time": "01:14",
       "title": "消灯・入眠ルーティン",
       "detail": "就寝30分前にスマホ終了・照明を暖色/暗めへ"
     },
     {
       "key": "bedtime",
-      "time": "00:14",
+      "time": "01:44",
       "title": "推奨就寝時刻",
       "detail": "寝室は「暗い・静か・快適温度」に整えて就寝"
     },
     {
       "key": "morning_light",
-      "time": "08:00",
+      "time": "09:30",
       "title": "起床＆朝の太陽光を浴びる",
       "detail": "起床後すぐカーテンを開け、体内時計をリセット"
     }
   ],
   "yanagisawa_advice": [
     {
-      "principle": "早寝遅起き",
-      "title": "睡眠リズムに 1時間1分 のズレが出ています",
-      "body": "理想は平日と休日のズレを1時間未満に収めることです。休日前夜も夜更かしを控え、起床時刻の差を縮めてみましょう。",
-      "tone": "warn"
-    },
-    {
       "principle": "質よりまず量",
       "title": "ショートスリーパー化より「量の確保」が最優先",
       "body": "最新睡眠は目標より 41分不足しています。質を上げる工夫より先に、就寝時刻を前倒しして必要時間を確保するのが最も効果的です。",
       "tone": "warn"
+    },
+    {
+      "principle": "休日前夜のコツ",
+      "title": "明日は休日：夜更かしせず早寝でリカバリー",
+      "body": "休日前につい夜更かしすると月曜の朝がつらくなります。今夜いつもより早めに眠れば、体内時計を崩さずにしっかり回復できます。",
+      "tone": "info"
     }
   ],
   "history_7d": [
     {
-      "date": "2026-12-10",
-      "label": "12/10(木)",
-      "sleep_min": 428,
-      "achievement_pct": 95.1,
-      "midpoint": "04:16",
-      "has_data": true,
-      "stages": {
-        "deep_min": 88,
-        "light_min": 240,
-        "rem_min": 100,
-        "awake_min": 14
-      }
-    },
-    {
-      "date": "2026-12-11",
-      "label": "12/11(金)",
-      "sleep_min": 385,
-      "achievement_pct": 85.6,
-      "midpoint": "04:36",
-      "has_data": true,
-      "stages": {
-        "deep_min": 72,
-        "light_min": 225,
-        "rem_min": 88,
-        "awake_min": 22
-      }
-    },
-    {
       "date": "2026-12-12",
       "label": "12/12(土)",
-      "sleep_min": 495,
-      "achievement_pct": 110.0,
-      "midpoint": "05:18",
-      "has_data": true,
-      "stages": {
-        "deep_min": 110,
-        "light_min": 265,
-        "rem_min": 120,
-        "awake_min": 12
-      }
+      "sleep_min": null,
+      "achievement_pct": null,
+      "midpoint": null,
+      "has_data": false,
+      "stages": null
     },
     {
       "date": "2026-12-13",
       "label": "12/13(日)",
-      "sleep_min": 472,
-      "achievement_pct": 104.9,
-      "midpoint": "05:22",
-      "has_data": true,
-      "stages": {
-        "deep_min": 102,
-        "light_min": 258,
-        "rem_min": 112,
-        "awake_min": 11
-      }
+      "sleep_min": null,
+      "achievement_pct": null,
+      "midpoint": null,
+      "has_data": false,
+      "stages": null
     },
     {
       "date": "2026-12-14",
       "label": "12/14(月)",
-      "sleep_min": 462,
-      "achievement_pct": 102.7,
-      "midpoint": "04:04",
-      "has_data": true,
-      "stages": {
-        "deep_min": 96,
-        "light_min": 260,
-        "rem_min": 106,
-        "awake_min": 10
-      }
+      "sleep_min": null,
+      "achievement_pct": null,
+      "midpoint": null,
+      "has_data": false,
+      "stages": null
     },
     {
       "date": "2026-12-15",
       "label": "12/15(火)",
-      "sleep_min": 452,
-      "achievement_pct": 100.4,
-      "midpoint": "04:08",
-      "has_data": true,
-      "stages": {
-        "deep_min": 94,
-        "light_min": 254,
-        "rem_min": 104,
-        "awake_min": 13
-      }
+      "sleep_min": null,
+      "achievement_pct": null,
+      "midpoint": null,
+      "has_data": false,
+      "stages": null
     },
     {
       "date": "2026-12-16",
       "label": "12/16(水)",
       "sleep_min": 409,
       "achievement_pct": 90.9,
-      "midpoint": "04:30",
+      "midpoint": "04:46",
       "has_data": true,
       "stages": {
-        "deep_min": 89,
-        "light_min": 225,
-        "rem_min": 95,
-        "awake_min": 15
+        "deep_min": 115,
+        "light_min": 212,
+        "rem_min": 82,
+        "awake_min": 10
       }
+    },
+    {
+      "date": "2026-12-17",
+      "label": "12/17(木)",
+      "sleep_min": null,
+      "achievement_pct": null,
+      "midpoint": null,
+      "has_data": false,
+      "stages": null
+    },
+    {
+      "date": "2026-12-18",
+      "label": "12/18(金)",
+      "sleep_min": null,
+      "achievement_pct": null,
+      "midpoint": null,
+      "has_data": false,
+      "stages": null
     }
   ],
   "history_14d": [
     {
-      "date": "2026-12-10",
-      "bedtime": "00:35",
-      "wake_time": "07:57",
-      "midpoint": "04:16",
-      "sleep_min": 428,
-      "achievement_pct": 95.1,
-      "has_stages": true,
-      "deep_ratio_pct": 20.6,
-      "stages": {
-        "deep_min": 88,
-        "light_min": 240,
-        "rem_min": 100,
-        "awake_min": 14
-      },
-      "session_count": 1
-    },
-    {
-      "date": "2026-12-11",
-      "bedtime": "01:12",
-      "wake_time": "07:59",
-      "midpoint": "04:36",
-      "sleep_min": 385,
-      "achievement_pct": 85.6,
-      "has_stages": true,
-      "deep_ratio_pct": 18.7,
-      "stages": {
-        "deep_min": 72,
-        "light_min": 225,
-        "rem_min": 88,
-        "awake_min": 22
-      },
-      "session_count": 1
-    },
-    {
-      "date": "2026-12-12",
-      "bedtime": "01:05",
-      "wake_time": "09:32",
-      "midpoint": "05:18",
-      "sleep_min": 495,
-      "achievement_pct": 110.0,
-      "has_stages": true,
-      "deep_ratio_pct": 22.2,
-      "stages": {
-        "deep_min": 110,
-        "light_min": 265,
-        "rem_min": 120,
-        "awake_min": 12
-      },
-      "session_count": 1
-    },
-    {
-      "date": "2026-12-13",
-      "bedtime": "01:20",
-      "wake_time": "09:23",
-      "midpoint": "05:22",
-      "sleep_min": 472,
-      "achievement_pct": 104.9,
-      "has_stages": true,
-      "deep_ratio_pct": 21.6,
-      "stages": {
-        "deep_min": 102,
-        "light_min": 258,
-        "rem_min": 112,
-        "awake_min": 11
-      },
-      "session_count": 1
-    },
-    {
-      "date": "2026-12-14",
-      "bedtime": "00:08",
-      "wake_time": "08:00",
-      "midpoint": "04:04",
-      "sleep_min": 462,
-      "achievement_pct": 102.7,
-      "has_stages": true,
-      "deep_ratio_pct": 20.8,
-      "stages": {
-        "deep_min": 96,
-        "light_min": 260,
-        "rem_min": 106,
-        "awake_min": 10
-      },
-      "session_count": 1
-    },
-    {
-      "date": "2026-12-15",
-      "bedtime": "00:15",
-      "wake_time": "08:00",
-      "midpoint": "04:08",
-      "sleep_min": 452,
-      "achievement_pct": 100.4,
-      "has_stages": true,
-      "deep_ratio_pct": 20.8,
-      "stages": {
-        "deep_min": 94,
-        "light_min": 254,
-        "rem_min": 104,
-        "awake_min": 13
-      },
-      "session_count": 1
-    },
-    {
       "date": "2026-12-16",
-      "bedtime": "00:58",
-      "wake_time": "08:02",
-      "midpoint": "04:30",
+      "bedtime": "01:17",
+      "wake_time": "08:16",
+      "midpoint": "04:46",
       "sleep_min": 409,
       "achievement_pct": 90.9,
       "has_stages": true,
-      "deep_ratio_pct": 21.8,
+      "deep_ratio_pct": 28.1,
       "stages": {
-        "deep_min": 89,
-        "light_min": 225,
-        "rem_min": 95,
-        "awake_min": 15
+        "deep_min": 115,
+        "light_min": 212,
+        "rem_min": 82,
+        "awake_min": 10
       },
       "session_count": 1
     }
   ],
   "notification_preview": {
-    "title": "🌙 今夜は 00:14 までに就寝がおすすめ",
-    "body": "消灯目安 23:44｜最新睡眠 6時間49分（⭐⭐⭐⭐☆）｜負債 -41分"
+    "title": "🌙 今夜は 01:44 までに就寝がおすすめ",
+    "body": "消灯目安 01:14｜最新睡眠 6時間49分（⭐⭐⭐⭐☆）｜負債 -41分"
   }
 }
