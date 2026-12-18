@@ -17,7 +17,7 @@ self.addEventListener("push", (event) => {
     url: "./",
     tag: "sleep-advice-daily",
     icon: "./icon-192.png?v=3",
-    badge: "./icon-192.png?v=3",
+    badge: "./badge-96.png",
   };
 
   if (event.data) {
@@ -35,7 +35,7 @@ self.addEventListener("push", (event) => {
   const options = {
     body: payload.body,
     icon: payload.icon || "./icon-192.png?v=3",
-    badge: payload.badge || "./icon-192.png?v=3",
+    badge: payload.badge || "./badge-96.png",
     tag: payload.tag || "sleep-advice-daily",
     renotify: true,
     vibrate: [120, 60, 120],

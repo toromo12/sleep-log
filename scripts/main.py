@@ -1380,8 +1380,8 @@ def send_web_push(
         "body": payload["body"],
         "url": payload.get("url", "./"),
         "tag": payload.get("tag", "sleep-advice-daily"),
-        "icon": payload.get("icon", "./icon-192.png"),
-        "badge": payload.get("badge", "./icon-192.png"),
+        "icon": payload.get("icon", "./icon-192.png?v=3"),
+        "badge": payload.get("badge", "./badge-96.png"),
     }
 
     try:

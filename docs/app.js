@@ -975,8 +975,8 @@
 
     const options = {
       body: preview.body,
-      icon: "./icon-192.png",
-      badge: "./icon-192.png",
+      icon: "./icon-192.png?v=3",
+      badge: "./badge-96.png",
       tag: "sleep-advice-test",
       renotify: true,
       data: { url: "./" },
