@@ -1,32 +1,88 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <radialGradient id="bg" cx="35%" cy="28%" r="75%">
-      <stop offset="0%" stop-color="#19253d" />
+    <radialGradient id="bg" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#1d2d4e" />
+      <stop offset="65%" stop-color="#10182b" />
       <stop offset="100%" stop-color="#090d16" />
     </radialGradient>
-    <linearGradient id="moon" x1="20%" y1="15%" x2="85%" y2="85%">
-      <stop offset="0%" stop-color="#fef3c7" />
+    <radialGradient id="aura" cx="50%" cy="52%" r="50%">
+      <stop offset="0%" stop-color="#fde68a" stop-opacity="0.34" />
+      <stop offset="60%" stop-color="#38bdf8" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="bodyGrad" x1="30%" y1="10%" x2="75%" y2="95%">
+      <stop offset="0%" stop-color="#fffef9" />
+      <stop offset="62%" stop-color="#e5eefb" />
+      <stop offset="100%" stop-color="#c9d7ee" />
+    </linearGradient>
+    <linearGradient id="capGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#4f46e5" />
+      <stop offset="55%" stop-color="#312e81" />
+      <stop offset="100%" stop-color="#1e1b4b" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#fef08a" />
       <stop offset="100%" stop-color="#f59e0b" />
     </linearGradient>
-    <linearGradient id="wave" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.2" />
-      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.95" />
-      <stop offset="100%" stop-color="#34d399" stop-opacity="0.3" />
-    </linearGradient>
   </defs>
+
+  <!-- Night Sky Backdrop -->
   <rect width="512" height="512" rx="112" fill="url(#bg)" />
-  <circle cx="356" cy="140" r="8" fill="#fef3c7" opacity="0.85" />
-  <circle cx="388" cy="184" r="5" fill="#bae6fd" opacity="0.7" />
-  <circle cx="314" cy="108" r="4.5" fill="#fde68a" opacity="0.6" />
-  <path
-    d="M276 118c-72 10-128 72-128 146 0 82 66 148 148 148 48 0 91-23 118-59-18 6-38 9-58 9-77 0-140-63-140-140 0-40 17-76 44-102 5-1 10-2 16-2z"
-    fill="url(#moon)"
-  />
-  <path
-    d="M96 382c42-24 84 24 128 0s86 24 130 0 62 10 62 10"
-    fill="none"
-    stroke="url(#wave)"
-    stroke-width="14"
-    stroke-linecap="round"
-  />
+
+  <!-- Ambient Glow & Stars -->
+  <circle cx="256" cy="272" r="176" fill="url(#aura)" />
+  <path d="M120 124 l5 12 l12 5 l-12 5 l-5 12 l-5 -12 l-12 -5 l12 -5 z" fill="#fde68a" opacity="0.9" />
+  <path d="M398 118 l4 9 l9 4 l-9 4 l-4 9 l-4 -9 l-9 -4 l9 -4 z" fill="#bae6fd" opacity="0.85" />
+  <circle cx="104" cy="348" r="6" fill="#fde68a" opacity="0.65" />
+  <circle cx="412" cy="326" r="7" fill="#6ee7b7" opacity="0.7" />
+  <circle cx="152" cy="96" r="4.5" fill="#e0f2fe" opacity="0.6" />
+  <circle cx="358" cy="92" r="4.5" fill="#fde68a" opacity="0.65" />
+
+  <!-- Ground Shadow -->
+  <ellipse cx="256" cy="408" rx="92" ry="16" fill="#04070d" opacity="0.48" />
+
+  <!-- Nemurin Centered inside Maskable Safe Zone (transformed from 140x140 design) -->
+  <g transform="translate(52, 56) scale(2.914)">
+    <!-- Fluffy Cloud Torso -->
+    <path
+      d="M36 86 c-8-2-13-10-11-18 c1-7 7-12 14-13 c3-12 15-21 31-21 c16 0 28 9 31 21 c7 1 13 6 14 13 c2 8-3 16-11 18 c2 12-7 25-21 26 c-4 3-9 4-13 4 c-4 0-9-1-13-4 c-14-1-23-14-21-26 z"
+      fill="url(#bodyGrad)"
+    />
+    <!-- Soft Forehead Highlight -->
+    <ellipse cx="64" cy="63" rx="18" ry="10.5" fill="#ffffff" opacity="0.5" />
+
+    <!-- Signature Midnight Nightcap with Crescent Charm & Golden Tassel -->
+    <path
+      d="M42 48 c6-17 24-26 42-20 c12 4 21 13 24 24 c-10-6-23-9-38-9 c-11 0-20 2-28 5 z"
+      fill="url(#capGrad)"
+    />
+    <path
+      d="M40 48 c13-5.5 41-6 58 0.5"
+      fill="none"
+      stroke="#93c5fd"
+      stroke-width="4.2"
+      stroke-linecap="round"
+    />
+    <!-- Dangling Pom-pom Tassel -->
+    <line x1="107" y1="51" x2="111" y2="61" stroke="#fde68a" stroke-width="2" stroke-linecap="round" />
+    <circle cx="112" cy="64" r="5" fill="url(#goldGrad)" />
+    <!-- Glowing Crescent Moon Charm on Cap -->
+    <path
+      d="M73 30.5 c-4.2 0.7-7.4 4.3-7.4 8.7 c0 4.9 3.9 8.8 8.8 8.8 c2.8 0 5.3-1.3 6.9-3.4 c-1.1 0.4-2.2 0.6-3.4 0.6 c-4.6 0-8.3-3.7-8.3-8.3 c0-2.4 1-4.5 2.6-6 c0.3-0.2 0.5-0.3 0.8-0.4 z"
+      fill="url(#goldGrad)"
+    />
+
+    <!-- Cute Paws -->
+    <ellipse cx="38" cy="86" rx="7.2" ry="5.2" fill="#e5eefb" stroke="#cbd5e1" stroke-width="1.1" />
+    <ellipse cx="102" cy="86" rx="7.2" ry="5.2" fill="#e5eefb" stroke="#cbd5e1" stroke-width="1.1" />
+
+    <!-- Rosy Cheeks -->
+    <ellipse cx="47.5" cy="83" rx="6.4" ry="3.7" fill="#fb7185" opacity="0.48" />
+    <ellipse cx="92.5" cy="83" rx="6.4" ry="3.7" fill="#fb7185" opacity="0.48" />
+
+    <!-- Happy Cozy Face -->
+    <path d="M50.5 74 q5.5-6.5 11 0" fill="none" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round" />
+    <path d="M78.5 74 q5.5-6.5 11 0" fill="none" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round" />
+    <path d="M63.5 83.5 q3.2 4.2 6.5 0 q3.3 4.2 6.5 0" fill="none" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
 </svg>
