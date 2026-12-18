@@ -24,6 +24,18 @@
       <stop offset="0%" stop-color="#fef08a" />
       <stop offset="100%" stop-color="#f59e0b" />
     </linearGradient>
+    <linearGradient id="irisGrad" x1="50%" y1="15%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b" />
+      <stop offset="65%" stop-color="#1e293b" />
+      <stop offset="100%" stop-color="#475569" />
+    </linearGradient>
+    <!-- Clean clip paths for visibly half-open eyes -->
+    <clipPath id="left-eye-clip">
+      <path d="M47 73.2 Q55 71.2 63 73.8 L63 84 L47 84 Z" />
+    </clipPath>
+    <clipPath id="right-eye-clip">
+      <path d="M77 73.8 Q85 71.2 93 73.2 L93 84 L77 84 Z" />
+    </clipPath>
   </defs>
 
   <!-- Night Sky Backdrop -->
@@ -43,7 +55,7 @@
   <!-- Ground Shadow -->
   <ellipse cx="256" cy="408" rx="92" ry="16" fill="#04070d" opacity="0.48" />
 
-  <!-- Nemurin Centered inside Maskable Safe Zone (transformed from 140x140 design) -->
+  <!-- Nemurin Centered inside Maskable Safe Zone -->
   <g transform="translate(52, 56) scale(2.914)">
     <!-- Fluffy Cloud Torso -->
     <path
@@ -51,7 +63,7 @@
       fill="url(#bodyGrad)"
     />
     <!-- Soft Forehead Highlight -->
-    <ellipse cx="64" cy="63" rx="18" ry="10.5" fill="#ffffff" opacity="0.5" />
+    <ellipse cx="64" cy="61" rx="18" ry="9.5" fill="#ffffff" opacity="0.48" />
 
     <!-- Signature Midnight Nightcap with Crescent Charm & Golden Tassel -->
     <path
@@ -75,28 +87,41 @@
     />
 
     <!-- Cute Paws -->
-    <ellipse cx="38" cy="86" rx="7.2" ry="5.2" fill="#e5eefb" stroke="#cbd5e1" stroke-width="1.1" />
-    <ellipse cx="102" cy="86" rx="7.2" ry="5.2" fill="#e5eefb" stroke="#cbd5e1" stroke-width="1.1" />
+    <ellipse cx="38" cy="87" rx="7.2" ry="5.2" fill="#e5eefb" stroke="#cbd5e1" stroke-width="1.1" />
+    <ellipse cx="102" cy="87" rx="7.2" ry="5.2" fill="#e5eefb" stroke="#cbd5e1" stroke-width="1.1" />
 
     <!-- Rosy Cheeks -->
-    <ellipse cx="47.5" cy="83.5" rx="6.4" ry="3.7" fill="#fb7185" opacity="0.46" />
-    <ellipse cx="92.5" cy="83.5" rx="6.4" ry="3.7" fill="#fb7185" opacity="0.46" />
+    <ellipse cx="46.5" cy="85" rx="6.2" ry="3.5" fill="#fb7185" opacity="0.46" />
+    <ellipse cx="93.5" cy="85" rx="6.2" ry="3.5" fill="#fb7185" opacity="0.46" />
 
-    <!-- Sleepy Half-Lidded Eyes & Tiny Cute Yawn Mouth -->
-    <!-- Left sleepy eye -->
-    <circle cx="55.5" cy="75.5" r="4.8" fill="#1e293b" />
-    <circle cx="57.2" cy="76.8" r="1.4" fill="#ffffff" />
-    <path d="M48.5 72.6 h14" stroke="#eef4fc" stroke-width="4.4" stroke-linecap="round" />
-    <path d="M49.8 74.2 q5.7 1.3 11.4 0" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round" />
+    <!-- Sleepy Half-Open Eyes (visibly open lower half + soft heavy upper eyelids) -->
+    <!-- Left Eye -->
+    <g clip-path="url(#left-eye-clip)">
+      <!-- Subtle white eye rim for unmistakable open-eye readability -->
+      <ellipse cx="55.5" cy="75.2" rx="6.3" ry="6.7" fill="#ffffff" />
+      <ellipse cx="55.8" cy="75.6" rx="5.1" ry="5.7" fill="url(#irisGrad)" />
+      <!-- Soft blue lower eye sheen + crisp catchlight -->
+      <ellipse cx="55.8" cy="79.2" rx="3.1" ry="1.5" fill="#93c5fd" opacity="0.55" />
+      <circle cx="53.6" cy="76.2" r="1.7" fill="#ffffff" />
+      <circle cx="58.0" cy="78.2" r="0.9" fill="#ffffff" opacity="0.85" />
+    </g>
+    <!-- Soft drooping upper eyelid shadow + lash line (sloping gently down on outer edge = drowsy tareme) -->
+    <path d="M48.5 73.4 Q55.2 71.4 62.2 73.8" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round" />
+    <path d="M49.6 70.2 Q55.4 68.4 61.2 70.4" fill="none" stroke="#94a3b8" stroke-width="1.3" stroke-linecap="round" opacity="0.72" />
 
-    <!-- Right sleepy eye -->
-    <circle cx="84.5" cy="75.5" r="4.8" fill="#1e293b" />
-    <circle cx="86.2" cy="76.8" r="1.4" fill="#ffffff" />
-    <path d="M77.5 72.6 h14" stroke="#eef4fc" stroke-width="4.4" stroke-linecap="round" />
-    <path d="M78.8 74.2 q5.7 1.3 11.4 0" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round" />
+    <!-- Right Eye -->
+    <g clip-path="url(#right-eye-clip)">
+      <ellipse cx="84.5" cy="75.2" rx="6.3" ry="6.7" fill="#ffffff" />
+      <ellipse cx="84.2" cy="75.6" rx="5.1" ry="5.7" fill="url(#irisGrad)" />
+      <ellipse cx="84.2" cy="79.2" rx="3.1" ry="1.5" fill="#93c5fd" opacity="0.55" />
+      <circle cx="82.0" cy="76.2" r="1.7" fill="#ffffff" />
+      <circle cx="86.4" cy="78.2" r="0.9" fill="#ffffff" opacity="0.85" />
+    </g>
+    <path d="M77.8 73.8 Q84.8 71.4 91.5 73.4" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round" />
+    <path d="M78.8 70.4 Q84.6 68.4 90.4 70.2" fill="none" stroke="#94a3b8" stroke-width="1.3" stroke-linecap="round" opacity="0.72" />
 
     <!-- Tiny Sleepy Yawn Mouth -->
-    <ellipse cx="70" cy="86.5" rx="3.9" ry="4.9" fill="#334155" />
-    <ellipse cx="70" cy="88.6" rx="2.3" ry="1.8" fill="#fda4af" opacity="0.82" />
+    <ellipse cx="70" cy="87.5" rx="3.8" ry="4.7" fill="#334155" />
+    <ellipse cx="70" cy="89.6" rx="2.2" ry="1.7" fill="#fda4af" opacity="0.85" />
   </g>
 </svg>

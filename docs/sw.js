@@ -16,8 +16,8 @@ self.addEventListener("push", (event) => {
     body: "今夜の推奨就寝時刻が更新されました。タップして詳細を確認してください。",
     url: "./",
     tag: "sleep-advice-daily",
-    icon: "./icon-192.png",
-    badge: "./icon-192.png",
+    icon: "./icon-192.png?v=3",
+    badge: "./icon-192.png?v=3",
   };
 
   if (event.data) {
@@ -34,8 +34,8 @@ self.addEventListener("push", (event) => {
 
   const options = {
     body: payload.body,
-    icon: payload.icon || "./icon-192.png",
-    badge: payload.badge || "./icon-192.png",
+    icon: payload.icon || "./icon-192.png?v=3",
+    badge: payload.badge || "./icon-192.png?v=3",
     tag: payload.tag || "sleep-advice-daily",
     renotify: true,
     vibrate: [120, 60, 120],
