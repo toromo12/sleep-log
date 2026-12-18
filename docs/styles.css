@@ -550,12 +550,11 @@ body[data-season="m12"] {
   display: none;
   position: absolute;
   top: 0;
-  left: 12px;
-  right: 12px;
-  height: 14px;
+  left: 14px;
+  right: 14px;
+  height: 18px;
   justify-content: space-between;
   align-items: flex-start;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .hero-card[data-season="m12"] .xmas-garland {
@@ -563,42 +562,43 @@ body[data-season="m12"] {
 }
 
 .xmas-garland .bulb {
-  width: 6px;
-  height: 6px;
+  width: 5.5px;
+  height: 5.5px;
   border-radius: 50%;
-  margin-top: 2px;
-  animation: bulbGlow 2.4s ease-in-out infinite;
+  animation: bulbGlow 2.6s ease-in-out infinite;
 }
 
-.xmas-garland .b1 { background: #f87171; box-shadow: 0 0 8px rgba(248, 113, 113, 0.85); animation-delay: 0s; }
-.xmas-garland .b2 { background: #fde047; box-shadow: 0 0 8px rgba(253, 224, 71, 0.85); animation-delay: 0.35s; }
-.xmas-garland .b3 { background: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.85); animation-delay: 0.7s; }
-.xmas-garland .b4 { background: #7dd3fc; box-shadow: 0 0 8px rgba(125, 211, 252, 0.85); animation-delay: 1.05s; }
-.xmas-garland .b5 { background: #f87171; box-shadow: 0 0 8px rgba(248, 113, 113, 0.85); animation-delay: 1.4s; }
-.xmas-garland .b6 { background: #fde047; box-shadow: 0 0 8px rgba(253, 224, 71, 0.85); animation-delay: 1.75s; }
-.xmas-garland .b7 { background: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.85); animation-delay: 2.1s; }
+.xmas-garland .b1 { margin-top: 2px; background: #f87171; box-shadow: 0 0 8px rgba(248, 113, 113, 0.85); animation-delay: -0.2s; }
+.xmas-garland .b2 { margin-top: 5px; background: #fde047; box-shadow: 0 0 8px rgba(253, 224, 71, 0.85); animation-delay: -1.1s; }
+.xmas-garland .b3 { margin-top: 7px; background: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.85); animation-delay: -0.5s; }
+.xmas-garland .b4 { margin-top: 8px; background: #7dd3fc; box-shadow: 0 0 8px rgba(125, 211, 252, 0.85); animation-delay: -1.8s; }
+.xmas-garland .b5 { margin-top: 7px; background: #f87171; box-shadow: 0 0 8px rgba(248, 113, 113, 0.85); animation-delay: -0.9s; }
+.xmas-garland .b6 { margin-top: 5px; background: #fde047; box-shadow: 0 0 8px rgba(253, 224, 71, 0.85); animation-delay: -2.1s; }
+.xmas-garland .b7 { margin-top: 2px; background: #4ade80; box-shadow: 0 0 8px rgba(74, 222, 128, 0.85); animation-delay: -1.4s; }
 
 @keyframes bulbGlow {
   0%, 100% { opacity: 0.35; transform: scale(0.85); }
   50% { opacity: 1; transform: scale(1.18); }
 }
 
-/* Monthly Ambient Particles */
+/* Monthly Ambient Particles (use longhand animation props so per-particle delays & speeds are preserved) */
 .season-particle {
   position: absolute;
-  top: -12px;
+  top: -14px;
   opacity: 0;
   will-change: transform, opacity;
+  animation-iteration-count: infinite;
 }
 
-.sp-1 { left: 8%; animation-delay: 0s; }
-.sp-2 { left: 20%; animation-delay: 1.4s; }
-.sp-3 { left: 34%; animation-delay: 2.8s; }
-.sp-4 { left: 48%; animation-delay: 0.7s; }
-.sp-5 { left: 62%; animation-delay: 2.1s; }
-.sp-6 { left: 75%; animation-delay: 3.4s; }
-.sp-7 { left: 86%; animation-delay: 1.1s; }
-.sp-8 { left: 93%; animation-delay: 2.5s; }
+/* Irregular horizontal positions & negative delays so particles are organically scattered from frame 0 */
+.hero-card .sp-1 { left: 6%;  animation-delay: -0.8s; }
+.hero-card .sp-2 { left: 19%; animation-delay: -5.3s; }
+.hero-card .sp-3 { left: 31%; animation-delay: -2.4s; }
+.hero-card .sp-4 { left: 46%; animation-delay: -7.1s; }
+.hero-card .sp-5 { left: 58%; animation-delay: -3.7s; }
+.hero-card .sp-6 { left: 73%; animation-delay: -6.2s; }
+.hero-card .sp-7 { left: 84%; animation-delay: -1.5s; }
+.hero-card .sp-8 { left: 94%; animation-delay: -4.6s; }
 
 /* m01: New Year Gold & Crimson Confetti */
 .hero-card[data-season="m01"] .season-particle {
@@ -606,39 +606,52 @@ body[data-season="m12"] {
   height: 4px;
   border-radius: 1.5px;
   background: #fde68a;
-  animation: petalFall 5.8s ease-in-out infinite;
+  animation-name: petalFall;
+  animation-duration: 6.2s;
+  animation-timing-function: ease-in-out;
 }
 
 .hero-card[data-season="m01"] .sp-2,
 .hero-card[data-season="m01"] .sp-5,
 .hero-card[data-season="m01"] .sp-8 {
   background: #f87171;
+  animation-duration: 7.5s;
 }
 
-/* m02 & m12: Falling Snowflakes (m02 adds soft pink Valentine flakes) */
+/* m02 & m12: Multi-depth Organic Falling Snowflakes (m02 adds soft pink Valentine flakes) */
 .hero-card[data-season="m02"] .season-particle,
 .hero-card[data-season="m12"] .season-particle {
-  width: 5px;
-  height: 5px;
+  width: 4.5px;
+  height: 4.5px;
   border-radius: 50%;
   background: rgba(240, 249, 255, 0.85);
-  box-shadow: 0 0 6px rgba(186, 230, 253, 0.65);
-  animation: snowFall 6.2s linear infinite;
+  box-shadow: 0 0 6px rgba(186, 230, 253, 0.6);
+  animation-name: snowFall;
+  animation-duration: 6.4s;
+  animation-timing-function: ease-in-out;
 }
+
+.hero-card[data-season="m02"] .sp-1,
+.hero-card[data-season="m12"] .sp-1 { width: 5.5px; height: 5.5px; animation-duration: 5.7s; }
+.hero-card[data-season="m02"] .sp-2,
+.hero-card[data-season="m12"] .sp-2 { width: 2.8px; height: 2.8px; opacity: 0.55; animation-name: snowFallAlt; animation-duration: 9.3s; }
+.hero-card[data-season="m02"] .sp-3,
+.hero-card[data-season="m12"] .sp-3 { width: 4.2px; height: 4.2px; animation-duration: 7.1s; }
+.hero-card[data-season="m02"] .sp-4,
+.hero-card[data-season="m12"] .sp-4 { width: 2.5px; height: 2.5px; opacity: 0.5; animation-name: snowFallAlt; animation-duration: 10.4s; }
+.hero-card[data-season="m02"] .sp-5,
+.hero-card[data-season="m12"] .sp-5 { width: 5px; height: 5px; animation-duration: 6.3s; }
+.hero-card[data-season="m02"] .sp-6,
+.hero-card[data-season="m12"] .sp-6 { width: 3.2px; height: 3.2px; opacity: 0.6; animation-name: snowFallAlt; animation-duration: 8.6s; }
+.hero-card[data-season="m02"] .sp-7,
+.hero-card[data-season="m12"] .sp-7 { width: 4.8px; height: 4.8px; animation-duration: 5.9s; }
+.hero-card[data-season="m02"] .sp-8,
+.hero-card[data-season="m12"] .sp-8 { width: 3px; height: 3px; opacity: 0.55; animation-name: snowFallAlt; animation-duration: 9.7s; }
 
 .hero-card[data-season="m02"] .sp-3,
 .hero-card[data-season="m02"] .sp-7 {
   background: rgba(251, 207, 232, 0.9);
   box-shadow: 0 0 7px rgba(244, 114, 182, 0.65);
-}
-
-.hero-card[data-season="m02"] .sp-2,
-.hero-card[data-season="m12"] .sp-2,
-.hero-card[data-season="m02"] .sp-5,
-.hero-card[data-season="m12"] .sp-5 {
-  width: 3.5px;
-  height: 3.5px;
-  animation-duration: 7.4s;
 }
 
 /* m03: Peach Blossom Petals */
@@ -647,12 +660,19 @@ body[data-season="m12"] {
   height: 5px;
   border-radius: 80% 0 80% 0;
   background: linear-gradient(135deg, #fecdd3, #fb7185);
-  animation: petalFall 6.6s ease-in-out infinite;
+  animation-name: petalFall;
+  animation-duration: 6.7s;
+  animation-timing-function: ease-in-out;
 }
+
+.hero-card[data-season="m03"] .sp-2,
+.hero-card[data-season="m03"] .sp-5,
+.hero-card[data-season="m03"] .sp-8 { animation-duration: 8.3s; }
 
 .hero-card[data-season="m03"] .sp-3,
 .hero-card[data-season="m03"] .sp-6 {
   background: linear-gradient(135deg, #fef08a, #86efac);
+  animation-duration: 7.4s;
 }
 
 /* m04: Sakura Petals */
@@ -661,8 +681,16 @@ body[data-season="m12"] {
   height: 5px;
   border-radius: 80% 0 80% 0;
   background: linear-gradient(135deg, #fbcfe8, #f472b6);
-  animation: petalFall 6.5s ease-in-out infinite;
+  animation-name: petalFall;
+  animation-duration: 6.5s;
+  animation-timing-function: ease-in-out;
 }
+
+.hero-card[data-season="m04"] .sp-2,
+.hero-card[data-season="m04"] .sp-4,
+.hero-card[data-season="m04"] .sp-7 { width: 6px; height: 4px; animation-duration: 8.4s; }
+.hero-card[data-season="m04"] .sp-5,
+.hero-card[data-season="m04"] .sp-8 { animation-duration: 7.3s; }
 
 /* m05: Fresh Emerald Young Leaves */
 .hero-card[data-season="m05"] .season-particle {
@@ -670,13 +698,18 @@ body[data-season="m12"] {
   height: 5px;
   border-radius: 75% 5% 75% 5%;
   background: linear-gradient(135deg, #86efac, #10b981);
-  animation: petalFall 6.3s ease-in-out infinite;
+  animation-name: petalFall;
+  animation-duration: 6.4s;
+  animation-timing-function: ease-in-out;
 }
 
 .hero-card[data-season="m05"] .sp-2,
 .hero-card[data-season="m05"] .sp-6 {
   background: linear-gradient(135deg, #bef264, #22c55e);
+  animation-duration: 7.9s;
 }
+.hero-card[data-season="m05"] .sp-4,
+.hero-card[data-season="m05"] .sp-8 { animation-duration: 8.6s; }
 
 /* m06: Gentle Rainy Season Drops */
 .hero-card[data-season="m06"] .season-particle {
@@ -684,15 +717,19 @@ body[data-season="m12"] {
   height: 11px;
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(165, 180, 252, 0.15), rgba(125, 211, 252, 0.85));
-  animation: rainDropFall 2.1s linear infinite;
+  animation-name: rainDropFall;
+  animation-duration: 1.9s;
+  animation-timing-function: linear;
 }
 
 .hero-card[data-season="m06"] .sp-2,
 .hero-card[data-season="m06"] .sp-5,
 .hero-card[data-season="m06"] .sp-8 {
   height: 8px;
-  animation-duration: 2.6s;
+  animation-duration: 2.5s;
 }
+.hero-card[data-season="m06"] .sp-3,
+.hero-card[data-season="m06"] .sp-6 { animation-duration: 2.2s; }
 
 /* m07: Tanabata Milky Way Twinkling Star Motes */
 .hero-card[data-season="m07"] .season-particle {
@@ -703,7 +740,9 @@ body[data-season="m12"] {
   border-radius: 50%;
   background: #fde047;
   box-shadow: 0 0 10px 2px rgba(250, 204, 21, 0.82);
-  animation: fireflyFloat 5.4s ease-in-out infinite;
+  animation-name: fireflyFloat;
+  animation-duration: 5.5s;
+  animation-timing-function: ease-in-out;
 }
 
 .hero-card[data-season="m07"] .sp-2,
@@ -711,6 +750,7 @@ body[data-season="m12"] {
 .hero-card[data-season="m07"] .sp-7 {
   background: #7dd3fc;
   box-shadow: 0 0 10px 2px rgba(56, 189, 248, 0.82);
+  animation-duration: 6.9s;
 }
 
 /* m08: Summer Fireflies */
@@ -722,13 +762,16 @@ body[data-season="m12"] {
   border-radius: 50%;
   background: #d9f99d;
   box-shadow: 0 0 10px 2px rgba(190, 242, 100, 0.8);
-  animation: fireflyFloat 5.2s ease-in-out infinite;
+  animation-name: fireflyFloat;
+  animation-duration: 5.3s;
+  animation-timing-function: ease-in-out;
 }
 
 .hero-card[data-season="m08"] .sp-3,
 .hero-card[data-season="m08"] .sp-6 {
   background: #7dd3fc;
   box-shadow: 0 0 10px 2px rgba(56, 189, 248, 0.8);
+  animation-duration: 6.8s;
 }
 
 /* m09: Harvest Moon Warm Golden Motes */
@@ -740,13 +783,16 @@ body[data-season="m12"] {
   border-radius: 50%;
   background: #fde68a;
   box-shadow: 0 0 10px 2px rgba(251, 191, 36, 0.78);
-  animation: fireflyFloat 5.8s ease-in-out infinite;
+  animation-name: fireflyFloat;
+  animation-duration: 5.9s;
+  animation-timing-function: ease-in-out;
 }
 
 .hero-card[data-season="m09"] .sp-2,
 .hero-card[data-season="m09"] .sp-6 {
   background: #fef9c3;
   box-shadow: 0 0 9px 2px rgba(254, 240, 138, 0.75);
+  animation-duration: 7.3s;
 }
 
 /* m10: Halloween Mystic Wisps */
@@ -758,7 +804,9 @@ body[data-season="m12"] {
   border-radius: 50%;
   background: #fb923c;
   box-shadow: 0 0 10px 2px rgba(249, 115, 22, 0.7);
-  animation: fireflyFloat 5.6s ease-in-out infinite;
+  animation-name: fireflyFloat;
+  animation-duration: 5.7s;
+  animation-timing-function: ease-in-out;
 }
 
 .hero-card[data-season="m10"] .sp-2,
@@ -766,6 +814,7 @@ body[data-season="m12"] {
 .hero-card[data-season="m10"] .sp-8 {
   background: #a5b4fc;
   box-shadow: 0 0 10px 2px rgba(129, 140, 248, 0.75);
+  animation-duration: 7.1s;
 }
 
 /* m11: Autumn Falling Maple Leaves */
@@ -774,34 +823,50 @@ body[data-season="m12"] {
   height: 6px;
   border-radius: 75% 10% 75% 10%;
   background: linear-gradient(135deg, #fb923c, #dc2626);
-  animation: petalFall 6.2s ease-in-out infinite;
+  animation-name: petalFall;
+  animation-duration: 6.3s;
+  animation-timing-function: ease-in-out;
 }
 
 .hero-card[data-season="m11"] .sp-2,
 .hero-card[data-season="m11"] .sp-6 {
   background: linear-gradient(135deg, #fbbf24, #d97706);
+  animation-duration: 7.8s;
 }
+.hero-card[data-season="m11"] .sp-4,
+.hero-card[data-season="m11"] .sp-8 { animation-duration: 8.5s; }
 
 @keyframes snowFall {
   0% { opacity: 0; transform: translate3d(0, 0, 0); }
-  12% { opacity: 0.85; }
-  85% { opacity: 0.75; }
-  100% { opacity: 0; transform: translate3d(-16px, 260px, 0); }
+  12% { opacity: 0.88; }
+  35% { transform: translate3d(12px, 95px, 0); }
+  70% { transform: translate3d(-14px, 195px, 0); }
+  88% { opacity: 0.72; }
+  100% { opacity: 0; transform: translate3d(6px, 285px, 0); }
+}
+
+@keyframes snowFallAlt {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  14% { opacity: 0.62; }
+  40% { transform: translate3d(-11px, 110px, 0); }
+  75% { transform: translate3d(10px, 210px, 0); }
+  90% { opacity: 0.45; }
+  100% { opacity: 0; transform: translate3d(-8px, 285px, 0); }
 }
 
 @keyframes rainDropFall {
   0% { opacity: 0; transform: translate3d(0, -8px, 0) rotate(10deg); }
   12% { opacity: 0.8; }
   85% { opacity: 0.65; }
-  100% { opacity: 0; transform: translate3d(-24px, 265px, 0) rotate(10deg); }
+  100% { opacity: 0; transform: translate3d(-24px, 275px, 0) rotate(10deg); }
 }
 
 @keyframes petalFall {
   0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); }
   15% { opacity: 0.88; }
-  50% { transform: translate3d(18px, 130px, 0) rotate(140deg); }
+  50% { transform: translate3d(18px, 135px, 0) rotate(140deg); }
   85% { opacity: 0.75; }
-  100% { opacity: 0; transform: translate3d(-14px, 260px, 0) rotate(290deg); }
+  100% { opacity: 0; transform: translate3d(-14px, 275px, 0) rotate(290deg); }
 }
 
 @keyframes fireflyFloat {
