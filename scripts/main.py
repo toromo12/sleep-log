@@ -31,6 +31,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 logging.basicConfig(
@@ -1304,6 +1305,45 @@ def download_latest_backup_from_drive(
     return dest_path
 
 
+def normalize_vapid_sub(vapid_claims_sub: str | None) -> str:
+    """Normalize VAPID `sub` claim to a format accepted by py_vapid._check_sub().
+
+    py_vapid requires either `mailto:<email>` or an origin-only `https://<host>`
+    URL with NO path or trailing slash (e.g. `https://toromo12.github.io`).
+    """
+    default_sub = "mailto:sleep-log@example.com"
+    raw = (vapid_claims_sub or "").strip()
+    if not raw:
+        return default_sub
+
+    lower = raw.lower()
+    if lower.startswith("https://") or lower.startswith("http://"):
+        parsed = urlsplit(raw)
+        host = parsed.netloc.strip()
+        if host:
+            return f"https://{host}"
+        logger.warning("VAPID_CLAIMS_SUB のURL形式が不正なためデフォルト値を使用します。")
+        return default_sub
+
+    if lower.startswith("mailto:"):
+        addr = raw[7:].strip()
+        if "@" in addr and "." in addr.split("@", 1)[1]:
+            return f"mailto:{addr}"
+        logger.warning("VAPID_CLAIMS_SUB のメール形式が不正なためデフォルト値を使用します。")
+        return default_sub
+
+    if "@" in raw and "." in raw.split("@", 1)[1]:
+        return f"mailto:{raw}"
+
+    if "." in raw and " " not in raw:
+        host = raw.split("/", 1)[0].strip()
+        if host:
+            return f"https://{host}"
+
+    logger.warning("VAPID_CLAIMS_SUB の形式を解釈できないためデフォルト値を使用します。")
+    return default_sub
+
+
 def send_web_push(
     payload: dict[str, Any],
     *,
@@ -1326,9 +1366,7 @@ def send_web_push(
         )
         return False
 
-    sub_claim = (vapid_claims_sub or "").strip() or "mailto:sleep-log@example.com"
-    if not (sub_claim.startswith("mailto:") or sub_claim.startswith("https://")):
-        sub_claim = f"mailto:{sub_claim}"
+    sub_claim = normalize_vapid_sub(vapid_claims_sub)
 
     if "\\n" in priv_raw and "BEGIN" in priv_raw:
         priv_raw = priv_raw.replace("\\n", "\n")

@@ -528,3 +528,26 @@ def test_morning_noon_evening_slot_notifications(tmp_path: Path) -> None:
     assert evening["notification_preview"]["title"].startswith("🌙 今夜は")
 
 
+def test_normalize_vapid_sub_passes_py_vapid_validation() -> None:
+    """Ensure https:// URLs with paths/slashes and mailto variants pass py_vapid._check_sub."""
+    import py_vapid
+    from scripts.main import normalize_vapid_sub
+
+    cases = [
+        ("https://toromo12.github.io/sleep-log/", "https://toromo12.github.io"),
+        ("https://toromo12.github.io/", "https://toromo12.github.io"),
+        ("https://toromo12.github.io", "https://toromo12.github.io"),
+        ("http://toromo12.github.io/sleep-log", "https://toromo12.github.io"),
+        ("mailto:user@example.com", "mailto:user@example.com"),
+        ("mailto: user@example.com ", "mailto:user@example.com"),
+        ("user@example.com", "mailto:user@example.com"),
+        ("", "mailto:sleep-log@example.com"),
+        ("invalid-without-domain", "mailto:sleep-log@example.com"),
+    ]
+    for raw, expected in cases:
+        normalized = normalize_vapid_sub(raw)
+        assert normalized == expected
+        assert py_vapid._check_sub(normalized), f"py_vapid rejected {normalized!r}"
+
+
+
