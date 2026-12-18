@@ -1,6 +1,6 @@
 # 睡眠アドバイス自動通知 PWA（GitHub完結型）
 
-Android の **ヘルスコネクト（Health Connect）** から Google ドライブへ自動エクスポートされるバックアップ ZIP（SQLite）を、**GitHub Actions（Python）** で毎日 **19:50 JST** に自動解析し、**「今夜何時に寝るべきか」を算出してスマホの PWA へ直接 Web Push 通知 ＆ ダッシュボード（GitHub Pages）を更新**するリポジトリ一式です。
+Android の **ヘルスコネクト（Health Connect）** から Google ドライブへ自動エクスポートされるバックアップ ZIP（SQLite）を、**GitHub Actions（Python）** で毎日 **朝 08:30・昼 12:30・晩 19:50 JST** に自動解析し、**ダッシュボード（GitHub Pages）を更新 ＆ 朝・晩にスマホ PWA へ直接 Web Push 通知**を送るリポジトリ一式です。
 
 サーバー費用ゼロ・ビルド不要の静的構成で、氏名や住所などの個人情報は一切保存・表示しません。
 
@@ -14,12 +14,12 @@ Android Health Connect（毎日自動エクスポート）
         ▼
 Google Drive（専用フォルダ / サービスアカウント読取専用）
         │
-        ▼  毎日 19:50 JST (GitHub Actions / scripts/main.py)
+        ▼  毎日 朝08:30(更新+通知) / 昼12:30(更新のみ) / 晩19:50(更新+通知) JST
 ┌───────────────────────────────────────────────┐
 │ 1. 最新ZIPを取得し SQLite から直近14日分を抽出 │
-│ 2. 睡眠負債・質補正から今夜の推奨就寝時刻を算出 │
+│ 2. 睡眠負債・時差ボケ・質補正から就寝時刻を算出 │
 │ 3. docs/data.json を更新・自動コミット＆Push   │
-│ 4. pywebpush でスマホPWAへ直接 Web Push 送信   │
+│ 4. 朝・晩は pywebpush でスマホへ Web Push 送信 │
 └───────────────┬───────────────────┬───────────┘
                 ▼                   ▼
    GitHub Pages (docs/)      Android Chrome PWA
@@ -38,7 +38,7 @@ Google Drive（専用フォルダ / サービスアカウント読取専用）
 ├── tests/
 │   └── test_sleep_pipeline.py      # ダミーSQLite DBを使った抽出・計算・JSON出力の自動テスト
 ├── .github/workflows/
-│   └── daily.yml                   # 毎日19:50 JST実行＆手動テスト用ワークフロー
+│   └── daily.yml                   # 朝08:30・昼12:30・晩19:50 JST実行＆手動テスト用ワークフロー
 └── docs/                           # GitHub Pages 公開ディレクトリ
     ├── index.html                  # 睡眠ダッシュボード本体
     ├── styles.css                  # モバイルファースト・ダークテーマUI

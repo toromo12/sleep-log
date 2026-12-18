@@ -2,7 +2,11 @@ name: Daily Sleep Advice Sync & Push
 
 on:
   schedule:
-    # 毎日 19:50 JST (10:50 UTC)
+    # 朝 08:30 JST (23:30 UTC) — データ更新 + 朝の昨夜レポート Push 通知
+    - cron: '30 23 * * *'
+    # 昼 12:30 JST (03:30 UTC) — データ更新のみ（Push 通知なし）
+    - cron: '30 3 * * *'
+    # 晩 19:50 JST (10:50 UTC) — データ更新 + 夜の就寝ガイド Push 通知
     - cron: '50 10 * * *'
   workflow_dispatch:
     inputs:
@@ -11,6 +15,16 @@ on:
         type: boolean
         required: false
         default: false
+      slot:
+        description: '通知・更新時間帯の指定（auto の場合は現在JST時刻から自動判定）'
+        type: choice
+        required: false
+        default: 'auto'
+        options:
+          - auto
+          - morning
+          - noon
+          - evening
 
 permissions:
   contents: write
@@ -41,6 +55,45 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Determine update slot and push policy
+        id: schedule_policy
+        run: |
+          EVENT_NAME="${{ github.event_name }}"
+          CRON_EXPR="${{ github.event.schedule }}"
+          INPUT_SKIP="${{ inputs.skip_push }}"
+          INPUT_SLOT="${{ inputs.slot }}"
+
+          SKIP_PUSH="false"
+          UPDATE_SLOT="auto"
+
+          if [[ "$EVENT_NAME" == "schedule" ]]; then
+            case "$CRON_EXPR" in
+              "30 23 * * *")
+                UPDATE_SLOT="morning"
+                SKIP_PUSH="false"
+                ;;
+              "30 3 * * *")
+                UPDATE_SLOT="noon"
+                SKIP_PUSH="true"
+                ;;
+              "50 10 * * *")
+                UPDATE_SLOT="evening"
+                SKIP_PUSH="false"
+                ;;
+            esac
+          else
+            UPDATE_SLOT="${INPUT_SLOT:-auto}"
+            if [[ "$INPUT_SKIP" == "true" ]]; then
+              SKIP_PUSH="true"
+            elif [[ "$UPDATE_SLOT" == "noon" ]]; then
+              SKIP_PUSH="true"
+            fi
+          fi
+
+          echo "slot=${UPDATE_SLOT}" >> "$GITHUB_OUTPUT"
+          echo "skip_push=${SKIP_PUSH}" >> "$GITHUB_OUTPUT"
+          echo "Resolved policy: slot=${UPDATE_SLOT}, skip_push=${SKIP_PUSH}"
+
       - name: Run sleep analysis & Web Push pipeline
         env:
           GCP_SERVICE_ACCOUNT_JSON: ${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}
@@ -48,7 +101,8 @@ jobs:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           VAPID_CLAIMS_SUB: ${{ secrets.VAPID_CLAIMS_SUB }}
           PUSH_SUBSCRIPTION_JSON: ${{ secrets.PUSH_SUBSCRIPTION_JSON }}
-          SKIP_PUSH: ${{ inputs.skip_push }}
+          SKIP_PUSH: ${{ steps.schedule_policy.outputs.skip_push }}
+          UPDATE_SLOT: ${{ steps.schedule_policy.outputs.slot }}
         run: |
           python scripts/main.py
 
@@ -59,7 +113,7 @@ jobs:
 
           if [[ -n "$(git status --porcelain docs/data.json)" ]]; then
             git add docs/data.json
-            git commit -m "chore(data): update daily sleep advice ($(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M JST'))"
+            git commit -m "chore(data): update sleep advice [${{ steps.schedule_policy.outputs.slot }}] ($(TZ=Asia/Tokyo date '+%Y-%m-%d %H:%M JST'))"
             git push
           else
             echo "No changes in docs/data.json; skipping commit."

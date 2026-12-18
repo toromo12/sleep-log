@@ -723,10 +723,11 @@
     renderTimelineAndAdvice(data);
     renderStages(data);
     renderChart(data);
+    const slotLabel = data.update_slot_label ? `（${data.update_slot_label}更新）` : "";
     $("footer-updated").textContent = `最終更新: ${formatTimestampJa(
       data.generated_at,
       data.timezone || "Asia/Tokyo"
-    )}`;
+    )}${slotLabel}`;
   }
 
   async function loadDashboardData() {

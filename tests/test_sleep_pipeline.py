@@ -490,3 +490,41 @@ def test_nap_does_not_distort_primary_sleep_midpoint(tmp_path: Path) -> None:
     assert data["latest_sleep"]["midpoint"] == "03:45"
     assert data["rhythm"]["weekday_midpoint"] == "03:45"
 
+
+def test_morning_noon_evening_slot_notifications(tmp_path: Path) -> None:
+    """Verify morning (08:30), noon (12:30), and evening (19:50) slots produce tailored notifications."""
+    sessions_spec = [
+        {
+            "start": datetime(2026, 12, 16, 0, 30, tzinfo=JST),
+            "end": datetime(2026, 12, 16, 8, 0, tzinfo=JST),
+            "stages": [(5, 100), (4, 250), (6, 100)],
+        }
+    ]
+    db_path = _create_dummy_health_connect_db(tmp_path / "slots.db", sessions_spec)
+    sessions = parse_sleep_sessions_from_db(db_path)
+    config = load_config(REPO_ROOT / "config.json")
+
+    morning = build_dashboard_data(
+        sessions, config, now=datetime(2026, 12, 16, 8, 30, tzinfo=JST)
+    )
+    assert morning["update_slot"] == "morning"
+    assert morning["update_slot_label"] == "朝"
+    assert morning["notification_preview"]["title"].startswith("☀️ おはよう！")
+    assert "今夜の就寝目安" in morning["notification_preview"]["body"]
+
+    noon = build_dashboard_data(
+        sessions, config, now=datetime(2026, 12, 16, 12, 30, tzinfo=JST)
+    )
+    assert noon["update_slot"] == "noon"
+    assert noon["update_slot_label"] == "昼"
+    assert noon["notification_preview"]["title"].startswith("🕛 お昼の睡眠更新")
+    assert "カフェインは" in noon["notification_preview"]["title"]
+
+    evening = build_dashboard_data(
+        sessions, config, now=datetime(2026, 12, 16, 19, 50, tzinfo=JST)
+    )
+    assert evening["update_slot"] == "evening"
+    assert evening["update_slot_label"] == "晩"
+    assert evening["notification_preview"]["title"].startswith("🌙 今夜は")
+
+

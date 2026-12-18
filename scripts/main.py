@@ -917,17 +917,39 @@ def _build_history_14d(summaries: dict[date, DailySleepSummary]) -> list[dict[st
     ]
 
 
+SLOT_LABELS: dict[str, str] = {
+    "morning": "朝",
+    "noon": "昼",
+    "evening": "晩",
+}
+
+
+def detect_time_slot(now_dt: datetime, slot_override: str | None = None) -> str:
+    """Resolve update time slot ('morning', 'noon', 'evening') from override or local hour."""
+    if slot_override and slot_override.strip().lower() in SLOT_LABELS:
+        return slot_override.strip().lower()
+    hour = now_dt.hour
+    if 5 <= hour < 11:
+        return "morning"
+    if 11 <= hour < 17:
+        return "noon"
+    return "evening"
+
+
 def build_dashboard_data(
     sessions: list[SleepSession],
     config: dict[str, Any],
     now: datetime | None = None,
     unsynced_reason_override: str | None = None,
+    slot_override: str | None = None,
 ) -> dict[str, Any]:
     """Compute sleep recommendation, social jetlag, star ratings, timeline, and dashboard payload."""
     tz_name = config.get("timezone", "Asia/Tokyo")
     tz = ZoneInfo(tz_name)
     now_dt = now.astimezone(tz) if now is not None else datetime.now(tz)
     today = now_dt.date()
+    update_slot = detect_time_slot(now_dt, slot_override)
+    update_slot_label = SLOT_LABELS[update_slot]
 
     target_sleep_min = int(config["target_sleep_min"])
     wake_weekday = str(config["wake_up_weekday"])
@@ -981,16 +1003,30 @@ def build_dashboard_data(
             is_weekend_tomorrow=is_weekend_tomorrow,
             quality_bonus_reasons=[],
         )
-        notif_title = "⚠️ 睡眠データが未同期です"
-        notif_body = (
-            f"直近の記録が見つかりません｜基準就寝目安 {fallback_bedtime_dt.strftime('%H:%M')} "
-            f"（消灯 {fallback_wind_down_dt.strftime('%H:%M')}）"
-        )
+        if update_slot == "morning":
+            notif_title = "☀️ おはよう！睡眠データが未同期です"
+            notif_body = (
+                f"昨夜の記録が見つかりません｜同期後に昼12:30に再取得します"
+                f"（今夜目安 {fallback_bedtime_dt.strftime('%H:%M')}）"
+            )
+        elif update_slot == "noon":
+            notif_title = "🕛 お昼の同期チェック｜データ未同期"
+            notif_body = (
+                "直近の記録が見つかりません｜19:50の更新までにヘルスコネクトの同期を確認してください"
+            )
+        else:
+            notif_title = "⚠️ 睡眠データが未同期です"
+            notif_body = (
+                f"直近の記録が見つかりません｜基準就寝目安 {fallback_bedtime_dt.strftime('%H:%M')} "
+                f"（消灯 {fallback_wind_down_dt.strftime('%H:%M')}）"
+            )
         return {
             "schema_version": 2,
             "generated_at": now_dt.isoformat(timespec="seconds"),
             "date": today.isoformat(),
             "timezone": tz_name,
+            "update_slot": update_slot,
+            "update_slot_label": update_slot_label,
             "synced": False,
             "unsynced_reason": reason,
             "config": {
@@ -1101,6 +1137,10 @@ def build_dashboard_data(
 
     bedtime_str = recommended_bedtime_dt.strftime("%H:%M")
     wind_down_str = wind_down_dt.strftime("%H:%M")
+    caffeine_cutoff = next(
+        (item["time"] for item in timeline if item["key"] == "caffeine"),
+        "",
+    )
     debt_label = f"負債 -{total_debt_min}分" if total_debt_min > 0 else "負債 0分"
     sjl_min = rhythm["social_jetlag_min"]
     sjl_part = (
@@ -1109,17 +1149,36 @@ def build_dashboard_data(
         else ""
     )
 
-    notif_title = f"🌙 今夜は {bedtime_str} までに就寝がおすすめ"
-    notif_body = (
-        f"消灯目安 {wind_down_str}｜最新睡眠 {format_duration_ja(latest.sleep_min)}"
-        f"（{format_stars(stars)}）｜{debt_label}{sjl_part}"
-    )
+    if update_slot == "morning":
+        notif_title = (
+            f"☀️ おはよう！昨夜の睡眠は {format_duration_ja(latest.sleep_min)}"
+            f"（{format_stars(stars)}）"
+        )
+        notif_body = (
+            f"達成率 {latest.achievement_pct:.0f}%｜{debt_label}{sjl_part}"
+            f"｜今夜の就寝目安 {bedtime_str}"
+        )
+    elif update_slot == "noon":
+        caffeine_part = f"｜カフェインは {caffeine_cutoff} まで" if caffeine_cutoff else ""
+        notif_title = f"🕛 お昼の睡眠更新{caffeine_part}"
+        notif_body = (
+            f"今夜の推奨就寝 {bedtime_str}（消灯 {wind_down_str}）"
+            f"｜最新睡眠 {format_duration_ja(latest.sleep_min)}｜{debt_label}"
+        )
+    else:
+        notif_title = f"🌙 今夜は {bedtime_str} までに就寝がおすすめ"
+        notif_body = (
+            f"消灯目安 {wind_down_str}｜最新睡眠 {format_duration_ja(latest.sleep_min)}"
+            f"（{format_stars(stars)}）｜{debt_label}{sjl_part}"
+        )
 
     return {
         "schema_version": 2,
         "generated_at": now_dt.isoformat(timespec="seconds"),
         "date": today.isoformat(),
         "timezone": tz_name,
+        "update_slot": update_slot,
+        "update_slot_label": update_slot_label,
         "synced": True,
         "unsynced_reason": None,
         "config": {
@@ -1316,6 +1375,7 @@ def run_pipeline(
     local_db: Path | None = None,
     now: datetime | None = None,
     skip_push: bool = False,
+    slot: str | None = None,
 ) -> dict[str, Any]:
     """Execute the end-to-end sleep analysis and notification pipeline."""
     config = load_config(config_path)
@@ -1358,11 +1418,16 @@ def run_pipeline(
             sessions = parse_sleep_sessions_from_db(db_path, tz_name=tz_name)
             logger.info("Parsed %d sleep sessions from SQLite DB", len(sessions))
 
+    resolved_slot = slot or os.environ.get("UPDATE_SLOT", "").strip() or None
+    if resolved_slot == "auto":
+        resolved_slot = None
+
     dashboard_data = build_dashboard_data(
         sessions=sessions,
         config=config,
         now=now,
         unsynced_reason_override=unsynced_reason,
+        slot_override=resolved_slot,
     )
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1370,7 +1435,11 @@ def run_pipeline(
         json.dumps(dashboard_data, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    logger.info("Wrote dashboard data to %s", output_path)
+    logger.info(
+        "Wrote dashboard data to %s (slot=%s)",
+        output_path,
+        dashboard_data.get("update_slot"),
+    )
 
     env_skip = os.environ.get("SKIP_PUSH", "").strip().lower() in ("1", "true", "yes")
     if skip_push or env_skip:
@@ -1421,6 +1490,12 @@ def main() -> None:
         help="基準日時をISO形式で上書き（テスト用、例: 2026-12-16T19:50:00+09:00）",
     )
     parser.add_argument(
+        "--slot",
+        choices=["auto", "morning", "noon", "evening"],
+        default="auto",
+        help="更新時間帯の上書き（デフォルト: auto）",
+    )
+    parser.add_argument(
         "--skip-push",
         action="store_true",
         help="Web Push 通知の送信をスキップする",
@@ -1435,6 +1510,7 @@ def main() -> None:
         local_db=args.local_db,
         now=now_dt,
         skip_push=args.skip_push,
+        slot=None if args.slot == "auto" else args.slot,
     )
 
 
