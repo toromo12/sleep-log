@@ -105,27 +105,37 @@
     }
   }
 
-  const SEASON_ORDER = [
-    "christmas",
-    "newyear",
-    "winter",
-    "spring",
-    "summer",
-    "autumn",
-    "halloween",
+  const MONTH_ORDER = [
+    "m01",
+    "m02",
+    "m03",
+    "m04",
+    "m05",
+    "m06",
+    "m07",
+    "m08",
+    "m09",
+    "m10",
+    "m11",
+    "m12",
   ];
 
-  const SEASON_META = {
-    christmas: { label: "🎄 クリスマス", short: "クリスマス" },
-    newyear: { label: "🎍 お正月", short: "お正月" },
-    winter: { label: "❄️ 冬", short: "冬" },
-    spring: { label: "🌸 春・桜", short: "春" },
-    summer: { label: "🌻 夏", short: "夏" },
-    autumn: { label: "🍁 秋", short: "秋" },
-    halloween: { label: "🎃 ハロウィン", short: "ハロウィン" },
+  const MONTH_META = {
+    m01: { label: "🎍 1月", title: "お正月" },
+    m02: { label: "🍫 2月", title: "雪＆バレンタイン" },
+    m03: { label: "🎎 3月", title: "桃の節句" },
+    m04: { label: "🌸 4月", title: "桜" },
+    m05: { label: "🎏 5月", title: "新緑＆端午" },
+    m06: { label: "☔ 6月", title: "あじさい梅雨" },
+    m07: { label: "🎋 7月", title: "七夕＆星空" },
+    m08: { label: "🌻 8月", title: "夏祭り" },
+    m09: { label: "🌕 9月", title: "お月見" },
+    m10: { label: "🎃 10月", title: "ハロウィン" },
+    m11: { label: "🍁 11月", title: "紅葉" },
+    m12: { label: "🎄 12月", title: "クリスマス" },
   };
 
-  function detectSeasonFromDate(isoDate) {
+  function getJstMonthDay(isoDate) {
     let month;
     let day;
     if (isoDate && /^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
@@ -139,16 +149,23 @@
         day: "numeric",
       }).formatToParts(new Date());
       month = Number((parts.find((p) => p.type === "month") || {}).value || 12);
-      day = Number((parts.find((p) => p.type === "day") || {}).value || 17);
+      day = Number((parts.find((p) => p.type === "day") || {}).value || 18);
     }
+    const mm = String(Math.max(1, Math.min(12, month))).padStart(2, "0");
+    const dd = String(Math.max(1, Math.min(31, day))).padStart(2, "0");
+    return { month, day, monthKey: `m${mm}`, mmdd: `${mm}-${dd}` };
+  }
 
-    if (month === 12 && day >= 1 && day <= 25) return "christmas";
-    if ((month === 12 && day >= 26) || (month === 1 && day <= 7)) return "newyear";
-    if (month === 1 || month === 2) return "winter";
-    if (month >= 3 && month <= 5) return "spring";
-    if (month >= 6 && month <= 8) return "summer";
-    if (month === 10 && day >= 15 && day <= 31) return "halloween";
-    return "autumn";
+  function detectSeasonFromDate(isoDate) {
+    return getJstMonthDay(isoDate).monthKey;
+  }
+
+  function getDailyFirstLine(isoDate) {
+    const { mmdd } = getJstMonthDay(isoDate);
+    if (window.NEMURIN_DAILY_LINES && window.NEMURIN_DAILY_LINES[mmdd]) {
+      return window.NEMURIN_DAILY_LINES[mmdd];
+    }
+    return null;
   }
 
   let autoSeason = detectSeasonFromDate(null);
@@ -156,7 +173,7 @@
   let currentSeason = autoSeason;
 
   function applySeason(seasonKey, isManual = false) {
-    currentSeason = SEASON_META[seasonKey] ? seasonKey : "christmas";
+    currentSeason = MONTH_META[seasonKey] ? seasonKey : "m12";
     document.body.setAttribute("data-season", currentSeason);
     const heroCard = $("hero-card");
     if (heroCard) {
@@ -164,23 +181,36 @@
     }
     const badge = $("season-badge");
     if (badge) {
-      const meta = SEASON_META[currentSeason];
+      const meta = MONTH_META[currentSeason];
       badge.textContent = isManual ? `${meta.label} ↻` : meta.label;
+      badge.title = `${meta.title}（タップで12ヶ月きせかえ）`;
     }
   }
 
   function handleCycleSeason() {
-    const idx = SEASON_ORDER.indexOf(currentSeason);
-    const next = SEASON_ORDER[(idx + 1) % SEASON_ORDER.length];
+    const idx = MONTH_ORDER.indexOf(currentSeason);
+    const next = MONTH_ORDER[(idx + 1) % MONTH_ORDER.length];
     manualSeason = next === autoSeason ? null : next;
     applySeason(next, manualSeason !== null);
 
-    // Show a seasonal greeting line immediately when switching outfits!
-    const seasonLines = (window.NEMURIN_SEASON_LINES && window.NEMURIN_SEASON_LINES[currentSeason]) || [];
     const speechEl = $("nemurin-speech");
-    if (speechEl && seasonLines.length) {
-      speechEl.textContent = seasonLines[0];
-      lastNemurinLine = seasonLines[0];
+    if (!speechEl) return;
+
+    // Returning to the current month restores today's 365-day first-line greeting
+    if (manualSeason === null) {
+      const dailyLine = getDailyFirstLine(currentData && currentData.date);
+      if (dailyLine) {
+        speechEl.textContent = dailyLine;
+        lastNemurinLine = dailyLine;
+        return;
+      }
+    }
+
+    // Previewing another month shows that month's representative greeting
+    const monthLines = (window.NEMURIN_MONTH_LINES && window.NEMURIN_MONTH_LINES[currentSeason]) || [];
+    if (monthLines.length) {
+      speechEl.textContent = monthLines[0];
+      lastNemurinLine = monthLines[0];
     }
   }
 
@@ -203,10 +233,10 @@
   function drawNextNemurinLine(mood) {
     const map = getNemurinLinesMap();
     const basePool = map[mood] || map.slightly_short || FALLBACK_NEMURIN_LINES.slightly_short;
-    const seasonExtras =
-      (window.NEMURIN_SEASON_LINES && window.NEMURIN_SEASON_LINES[currentSeason]) || [];
+    const monthExtras =
+      (window.NEMURIN_MONTH_LINES && window.NEMURIN_MONTH_LINES[currentSeason]) || [];
     const deckKey = `${mood}__${currentSeason}`;
-    const pool = basePool.concat(seasonExtras);
+    const pool = basePool.concat(monthExtras);
     if (!pool.length) return "";
     if (!nemurinDecks[deckKey] || nemurinDecks[deckKey].length === 0) {
       const copy = pool.slice();
@@ -248,7 +278,13 @@
 
     const speechEl = $("nemurin-speech");
     if (speechEl) {
-      speechEl.textContent = drawNextNemurinLine(currentMood);
+      const dailyFirst = getDailyFirstLine(data.date);
+      if (dailyFirst) {
+        speechEl.textContent = dailyFirst;
+        lastNemurinLine = dailyFirst;
+      } else {
+        speechEl.textContent = drawNextNemurinLine(currentMood);
+      }
     }
 
     const fillEl = $("debt-meter-fill");
