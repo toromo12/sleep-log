@@ -308,19 +308,19 @@
       const pct = Math.max(18, Math.min(100, (totalDebt / 180) * 100));
       fillEl.className = "debt-meter-fill is-mild";
       fillEl.style.width = `${pct.toFixed(1)}%`;
-      statusEl.textContent = `蓄積 -${totalDebt}分（軽め）`;
+      statusEl.textContent = `蓄積 ${totalDebt}分（軽め）`;
       statusEl.style.color = "var(--status-warn)";
     } else if (totalDebt < 120) {
       const pct = Math.max(42, Math.min(100, (totalDebt / 180) * 100));
       fillEl.className = "debt-meter-fill is-mid";
       fillEl.style.width = `${pct.toFixed(1)}%`;
-      statusEl.textContent = `蓄積 -${totalDebt}分（重め）`;
+      statusEl.textContent = `蓄積 ${totalDebt}分（重め）`;
       statusEl.style.color = "var(--status-orange)";
     } else {
       const pct = Math.max(76, Math.min(100, (totalDebt / 180) * 100));
       fillEl.className = "debt-meter-fill is-heavy";
       fillEl.style.width = `${pct.toFixed(1)}%`;
-      statusEl.textContent = `蓄積 -${totalDebt}分（要回復！）`;
+      statusEl.textContent = `蓄積 ${totalDebt}分（要回復！）`;
       statusEl.style.color = "var(--status-alert)";
     }
   }
@@ -357,7 +357,7 @@
 
     const adjustParts = [];
     if (rec.debt_repay_min > 0) {
-      adjustParts.push(`負債 +${rec.debt_repay_min}分`);
+      adjustParts.push(`負債 -${rec.debt_repay_min}分`);
     }
     if (rec.quality_bonus_min > 0) {
       adjustParts.push(`質回復 +${rec.quality_bonus_min}分`);
@@ -439,7 +439,7 @@
       debtEl.classList.add("is-good");
       repayEl.textContent = "貯金は不可・維持を継続";
     } else {
-      debtEl.textContent = `-${totalDebt}分`;
+      debtEl.textContent = `${totalDebt}分`;
       debtEl.classList.add(totalDebt >= 60 ? "is-alert" : "is-warn");
       const estDays = rhythm.repay_days_estimate;
       repayEl.textContent = estDays ? `完済目安：約${estDays}日` : "";
