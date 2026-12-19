@@ -550,4 +550,54 @@ def test_normalize_vapid_sub_passes_py_vapid_validation() -> None:
         assert py_vapid._check_sub(normalized), f"py_vapid rejected {normalized!r}"
 
 
+def test_push_only_reads_existing_data_json_without_modifying_it(tmp_path: Path) -> None:
+    """Verify 10:20 sync-only + 10:30 morning push-only + 19:50 evening push-only flow."""
+    sessions_spec = [
+        {
+            "start": datetime(2026, 12, 16, 0, 30, tzinfo=JST),
+            "end": datetime(2026, 12, 16, 7, 30, tzinfo=JST),
+            "stages": [(5, 90), (4, 240), (6, 90)],
+        }
+    ]
+    db_path = _create_dummy_health_connect_db(tmp_path / "sync1020.db", sessions_spec)
+    out_json = tmp_path / "data.json"
+
+    # 10:20 JST: sync only (skip_push=True)
+    run_pipeline(
+        config_path=REPO_ROOT / "config.json",
+        output_path=out_json,
+        local_db=db_path,
+        now=datetime(2026, 12, 16, 10, 20, tzinfo=JST),
+        skip_push=True,
+        slot="morning",
+    )
+    saved_before = out_json.read_text(encoding="utf-8")
+
+    # 10:30 JST: morning push_only (no Drive access, data.json untouched)
+    morning_res = run_pipeline(
+        config_path=REPO_ROOT / "config.json",
+        output_path=out_json,
+        now=datetime(2026, 12, 16, 10, 30, tzinfo=JST),
+        skip_push=True,
+        push_only=True,
+        slot="morning",
+    )
+    assert morning_res["notification_preview"]["title"].startswith("☀️ おはよう！")
+    assert out_json.read_text(encoding="utf-8") == saved_before
+
+    # 19:50 JST: evening push_only (no Drive access, data.json untouched)
+    evening_res = run_pipeline(
+        config_path=REPO_ROOT / "config.json",
+        output_path=out_json,
+        now=datetime(2026, 12, 16, 19, 50, tzinfo=JST),
+        skip_push=True,
+        push_only=True,
+        slot="evening",
+    )
+    assert evening_res["notification_preview"]["title"].startswith("🌙 今夜は")
+    assert "消灯目安" in evening_res["notification_preview"]["body"]
+    assert out_json.read_text(encoding="utf-8") == saved_before
+
+
+
 

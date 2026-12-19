@@ -1,6 +1,6 @@
 # 睡眠アドバイス自動通知 PWA（GitHub完結型）
 
-Android の **ヘルスコネクト（Health Connect）** から Google ドライブへ自動エクスポートされるバックアップ ZIP（SQLite）を、**GitHub Actions（Python）** で毎日 **朝 08:30・昼 12:30・晩 19:50 JST** に自動解析し、**ダッシュボード（GitHub Pages）を更新 ＆ 朝・晩にスマホ PWA へ直接 Web Push 通知**を送るリポジトリ一式です。
+Android の **ヘルスコネクト（Health Connect）** から Google ドライブへ自動エクスポートされるバックアップ ZIP（SQLite）を、**GitHub Actions（Python）** で毎日 **10:20 JST にデータ更新**し、**朝 10:30・晩 19:50 JST にスマホ PWA へ直接 Web Push 通知**を送るリポジトリ一式です。
 
 サーバー費用ゼロ・ビルド不要の静的構成で、氏名や住所などの個人情報は一切保存・表示しません。
 
@@ -9,17 +9,17 @@ Android の **ヘルスコネクト（Health Connect）** から Google ドラ�
 ## システム構成
 
 ```text
-Android Health Connect（毎日自動エクスポート）
+Android Health Connect（毎日 10:05 ごろ自動エクスポート）
         │  Health Connect.zip (SQLite)
         ▼
 Google Drive（専用フォルダ / サービスアカウント読取専用）
         │
-        ▼  毎日 朝08:30(更新+通知) / 昼12:30(更新のみ) / 晩19:50(更新+通知) JST
+        ▼  毎日 10:20(データ更新のみ) / 10:30(朝通知) / 19:50(夜通知) JST
 ┌───────────────────────────────────────────────┐
-│ 1. 最新ZIPを取得し SQLite から直近14日分を抽出 │
+│ 1. 10:20: 最新ZIPを取得し直近14日分を解析      │
 │ 2. 睡眠負債・時差ボケ・質補正から就寝時刻を算出 │
 │ 3. docs/data.json を更新・自動コミット＆Push   │
-│ 4. 朝・晩は pywebpush でスマホへ Web Push 送信 │
+│ 4. 10:30・19:50: data.jsonからWeb Push送信     │
 └───────────────┬───────────────────┬───────────┘
                 ▼                   ▼
    GitHub Pages (docs/)      Android Chrome PWA
@@ -38,7 +38,7 @@ Google Drive（専用フォルダ / サービスアカウント読取専用）
 ├── tests/
 │   └── test_sleep_pipeline.py      # ダミーSQLite DBを使った抽出・計算・JSON出力の自動テスト
 ├── .github/workflows/
-│   └── daily.yml                   # 朝08:30・昼12:30・晩19:50 JST実行＆手動テスト用ワークフロー
+│   └── daily.yml                   # 10:20更新・10:30/19:50通知 JST実行＆手動テスト用ワークフロー
 └── docs/                           # GitHub Pages 公開ディレクトリ
     ├── index.html                  # 睡眠ダッシュボード本体
     ├── styles.css                  # モバイルファースト・ダークテーマUI
@@ -140,7 +140,7 @@ git push
    - まずは `skip_push: true` で Drive 同期と `docs/data.json` 更新を確認
    - 次に `skip_push: false` でスマホへ実際の Web Push 通知が届くことを確認
 
-以降は毎日 **19:50 JST** に自動実行され、スマホへ今夜の就寝アドバイスが届きます。
+以降は毎日 **10:20 JST にデータ自動更新**、**10:30 JST（昨夜レポート）と 19:50 JST（今夜の就寝ガイド）にスマホ通知**が自動で届きます。
 
 ---
 

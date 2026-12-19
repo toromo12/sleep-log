@@ -1007,7 +1007,7 @@ def build_dashboard_data(
         if update_slot == "morning":
             notif_title = "☀️ おはよう！睡眠データが未同期です"
             notif_body = (
-                f"昨夜の記録が見つかりません｜同期後に昼12:30に再取得します"
+                f"昨夜の記録が見つかりません｜10:05ごろの自動エクスポートと同期を確認してください"
                 f"（今夜目安 {fallback_bedtime_dt.strftime('%H:%M')}）"
             )
         elif update_slot == "noon":
@@ -1405,6 +1405,93 @@ def send_web_push(
         raise
 
 
+def build_notification_payload_from_data(
+    data: dict[str, Any],
+    slot: str,
+    config: dict[str, Any] | None = None,
+) -> dict[str, str]:
+    """Build morning/noon/evening Web Push title & body from an existing docs/data.json dict."""
+    rec = data.get("recommendation") or {}
+    bedtime_str = str(rec.get("bedtime") or "--:--")
+    wind_down_str = str(rec.get("wind_down_time") or "--:--")
+    latest = data.get("latest_sleep")
+
+    if data.get("synced") is False or not latest:
+        if slot == "morning":
+            return {
+                "title": "☀️ おはよう！睡眠データが未同期です",
+                "body": (
+                    f"昨夜の記録が見つかりません｜10:05ごろの自動エクスポートと同期を確認してください"
+                    f"（今夜目安 {bedtime_str}）"
+                ),
+            }
+        if slot == "noon":
+            return {
+                "title": "🕛 お昼の同期チェック｜データ未同期",
+                "body": "直近の記録が見つかりません｜ヘルスコネクトの同期を確認してください",
+            }
+        return {
+            "title": "⚠️ 睡眠データが未同期です",
+            "body": (
+                f"直近の記録が見つかりません｜基準就寝目安 {bedtime_str} "
+                f"（消灯 {wind_down_str}）"
+            ),
+        }
+
+    sleep_min = int(latest.get("sleep_min") or 0)
+    achievement_pct = float(latest.get("achievement_pct") or 0.0)
+    stars = int(latest.get("stars") or 0)
+    debt = data.get("debt") or {}
+    total_debt_min = int(debt.get("total_debt_min") or 0)
+    debt_label = f"負債 -{total_debt_min}分" if total_debt_min > 0 else "負債 0分"
+
+    rhythm = data.get("rhythm") or {}
+    sjl_warning_min = int(
+        (config or {}).get("sjl_warning_min", rhythm.get("warning_threshold_min", 120))
+    )
+    sjl_min = rhythm.get("social_jetlag_min")
+    sjl_part = (
+        f"｜時差ボケ {format_duration_ja(int(sjl_min))}"
+        if sjl_min is not None and int(sjl_min) >= sjl_warning_min
+        else ""
+    )
+
+    if slot == "morning":
+        return {
+            "title": (
+                f"☀️ おはよう！昨夜の睡眠は {format_duration_ja(sleep_min)}"
+                f"（{format_stars(stars)}）"
+            ),
+            "body": (
+                f"達成率 {achievement_pct:.0f}%｜{debt_label}{sjl_part}"
+                f"｜今夜の就寝目安 {bedtime_str}"
+            ),
+        }
+
+    if slot == "noon":
+        timeline = data.get("action_timeline") or []
+        caffeine_cutoff = next(
+            (str(item.get("time") or "") for item in timeline if item.get("key") == "caffeine"),
+            "",
+        )
+        caffeine_part = f"｜カフェインは {caffeine_cutoff} まで" if caffeine_cutoff else ""
+        return {
+            "title": f"🕛 お昼の睡眠更新{caffeine_part}",
+            "body": (
+                f"今夜の推奨就寝 {bedtime_str}（消灯 {wind_down_str}）"
+                f"｜最新睡眠 {format_duration_ja(sleep_min)}｜{debt_label}"
+            ),
+        }
+
+    return {
+        "title": f"🌙 今夜は {bedtime_str} までに就寝がおすすめ",
+        "body": (
+            f"消灯目安 {wind_down_str}｜最新睡眠 {format_duration_ja(sleep_min)}"
+            f"（{format_stars(stars)}）｜{debt_label}{sjl_part}"
+        ),
+    }
+
+
 def run_pipeline(
     *,
     config_path: Path = DEFAULT_CONFIG_PATH,
@@ -1413,11 +1500,54 @@ def run_pipeline(
     local_db: Path | None = None,
     now: datetime | None = None,
     skip_push: bool = False,
+    push_only: bool = False,
     slot: str | None = None,
 ) -> dict[str, Any]:
-    """Execute the end-to-end sleep analysis and notification pipeline."""
+    """Execute the sleep analysis sync and/or Web Push notification pipeline."""
     config = load_config(config_path)
     tz_name = config.get("timezone", "Asia/Tokyo")
+    tz = ZoneInfo(tz_name)
+    now_dt = now.astimezone(tz) if now is not None else datetime.now(tz)
+
+    resolved_slot = slot or os.environ.get("UPDATE_SLOT", "").strip() or None
+    if resolved_slot == "auto":
+        resolved_slot = None
+
+    env_skip = os.environ.get("SKIP_PUSH", "").strip().lower() in ("1", "true", "yes")
+    env_push_only = os.environ.get("PUSH_ONLY", "").strip().lower() in ("1", "true", "yes")
+
+    if push_only or env_push_only:
+        if not output_path.exists():
+            raise FileNotFoundError(
+                f"push_only モードですが既存データが見つかりません: {output_path}"
+            )
+        dashboard_data = json.loads(output_path.read_text(encoding="utf-8"))
+        notify_slot = detect_time_slot(now_dt, resolved_slot)
+        if dashboard_data.get("date") != now_dt.date().isoformat():
+            logger.warning(
+                "docs/data.json の日付 (%s) が本日 (%s) と異なります（10:20更新前または遅延の可能性があります）",
+                dashboard_data.get("date"),
+                now_dt.date().isoformat(),
+            )
+        push_payload = build_notification_payload_from_data(
+            dashboard_data, notify_slot, config
+        )
+        dashboard_data["notification_preview"] = push_payload
+        logger.info(
+            "push_only モード: 既存の %s から通知を生成しました (slot=%s)",
+            output_path,
+            notify_slot,
+        )
+        if skip_push or env_skip:
+            logger.info("skip_push が指定されているため Web Push 送信をスキップします。")
+        else:
+            send_web_push(
+                push_payload,
+                subscription_json=os.environ.get("PUSH_SUBSCRIPTION_JSON"),
+                vapid_private_key=os.environ.get("VAPID_PRIVATE_KEY"),
+                vapid_claims_sub=os.environ.get("VAPID_CLAIMS_SUB"),
+            )
+        return dashboard_data
 
     sessions: list[SleepSession] = []
     unsynced_reason: str | None = None
@@ -1456,14 +1586,10 @@ def run_pipeline(
             sessions = parse_sleep_sessions_from_db(db_path, tz_name=tz_name)
             logger.info("Parsed %d sleep sessions from SQLite DB", len(sessions))
 
-    resolved_slot = slot or os.environ.get("UPDATE_SLOT", "").strip() or None
-    if resolved_slot == "auto":
-        resolved_slot = None
-
     dashboard_data = build_dashboard_data(
         sessions=sessions,
         config=config,
-        now=now,
+        now=now_dt,
         unsynced_reason_override=unsynced_reason,
         slot_override=resolved_slot,
     )
@@ -1479,7 +1605,6 @@ def run_pipeline(
         dashboard_data.get("update_slot"),
     )
 
-    env_skip = os.environ.get("SKIP_PUSH", "").strip().lower() in ("1", "true", "yes")
     if skip_push or env_skip:
         logger.info("skip_push が指定されているため Web Push 送信をスキップします。")
     else:
@@ -1531,12 +1656,17 @@ def main() -> None:
         "--slot",
         choices=["auto", "morning", "noon", "evening"],
         default="auto",
-        help="更新時間帯の上書き（デフォルト: auto）",
+        help="更新・通知時間帯の上書き（デフォルト: auto）",
     )
     parser.add_argument(
         "--skip-push",
         action="store_true",
         help="Web Push 通知の送信をスキップする",
+    )
+    parser.add_argument(
+        "--push-only",
+        action="store_true",
+        help="Drive同期・data.json更新を行わず、既存のdocs/data.jsonからWeb Push通知のみ送信する",
     )
     args = parser.parse_args()
 
@@ -1548,6 +1678,7 @@ def main() -> None:
         local_db=args.local_db,
         now=now_dt,
         skip_push=args.skip_push,
+        push_only=args.push_only,
         slot=None if args.slot == "auto" else args.slot,
     )
 

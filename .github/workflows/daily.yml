@@ -2,16 +2,21 @@ name: Daily Sleep Advice Sync & Push
 
 on:
   schedule:
-    # 朝 08:30 JST (23:30 UTC) — データ更新 + 朝の昨夜レポート Push 通知
-    - cron: '30 23 * * *'
-    # 昼 12:30 JST (03:30 UTC) — データ更新のみ（Push 通知なし）
-    - cron: '30 3 * * *'
-    # 晩 19:50 JST (10:50 UTC) — データ更新 + 夜の就寝ガイド Push 通知
+    # 10:20 JST (01:20 UTC) — データ更新のみ（10:05ごろ配置されるZIPを取得し docs/data.json を更新・Push通知なし）
+    - cron: '20 1 * * *'
+    # 10:30 JST (01:30 UTC) — 朝の通知のみ（更新済み docs/data.json から昨夜レポートを Web Push 送信）
+    - cron: '30 1 * * *'
+    # 19:50 JST (10:50 UTC) — 夜の通知のみ（更新済み docs/data.json から今夜の就寝ガイドを Web Push 送信）
     - cron: '50 10 * * *'
   workflow_dispatch:
     inputs:
       skip_push:
         description: 'Web Push通知をスキップしてデータ同期・JSON更新のみ実行する'
+        type: boolean
+        required: false
+        default: false
+      push_only:
+        description: 'Drive同期・JSON更新を行わず、既存のdocs/data.jsonからWeb Push通知のみ送信する'
         type: boolean
         required: false
         default: false
@@ -23,7 +28,6 @@ on:
         options:
           - auto
           - morning
-          - noon
           - evening
 
 permissions:
@@ -61,38 +65,45 @@ jobs:
           EVENT_NAME="${{ github.event_name }}"
           CRON_EXPR="${{ github.event.schedule }}"
           INPUT_SKIP="${{ inputs.skip_push }}"
+          INPUT_PUSH_ONLY="${{ inputs.push_only }}"
           INPUT_SLOT="${{ inputs.slot }}"
 
           SKIP_PUSH="false"
+          PUSH_ONLY="false"
           UPDATE_SLOT="auto"
 
           if [[ "$EVENT_NAME" == "schedule" ]]; then
             case "$CRON_EXPR" in
-              "30 23 * * *")
+              "20 1 * * *")
+                UPDATE_SLOT="morning"
+                SKIP_PUSH="true"
+                PUSH_ONLY="false"
+                ;;
+              "30 1 * * *")
                 UPDATE_SLOT="morning"
                 SKIP_PUSH="false"
-                ;;
-              "30 3 * * *")
-                UPDATE_SLOT="noon"
-                SKIP_PUSH="true"
+                PUSH_ONLY="true"
                 ;;
               "50 10 * * *")
                 UPDATE_SLOT="evening"
                 SKIP_PUSH="false"
+                PUSH_ONLY="true"
                 ;;
             esac
           else
             UPDATE_SLOT="${INPUT_SLOT:-auto}"
             if [[ "$INPUT_SKIP" == "true" ]]; then
               SKIP_PUSH="true"
-            elif [[ "$UPDATE_SLOT" == "noon" ]]; then
-              SKIP_PUSH="true"
+            fi
+            if [[ "$INPUT_PUSH_ONLY" == "true" ]]; then
+              PUSH_ONLY="true"
             fi
           fi
 
           echo "slot=${UPDATE_SLOT}" >> "$GITHUB_OUTPUT"
           echo "skip_push=${SKIP_PUSH}" >> "$GITHUB_OUTPUT"
-          echo "Resolved policy: slot=${UPDATE_SLOT}, skip_push=${SKIP_PUSH}"
+          echo "push_only=${PUSH_ONLY}" >> "$GITHUB_OUTPUT"
+          echo "Resolved policy: slot=${UPDATE_SLOT}, skip_push=${SKIP_PUSH}, push_only=${PUSH_ONLY}"
 
       - name: Run sleep analysis & Web Push pipeline
         env:
@@ -102,11 +113,13 @@ jobs:
           VAPID_CLAIMS_SUB: ${{ secrets.VAPID_CLAIMS_SUB }}
           PUSH_SUBSCRIPTION_JSON: ${{ secrets.PUSH_SUBSCRIPTION_JSON }}
           SKIP_PUSH: ${{ steps.schedule_policy.outputs.skip_push }}
+          PUSH_ONLY: ${{ steps.schedule_policy.outputs.push_only }}
           UPDATE_SLOT: ${{ steps.schedule_policy.outputs.slot }}
         run: |
           python scripts/main.py
 
       - name: Commit and push updated docs/data.json
+        if: steps.schedule_policy.outputs.push_only != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
