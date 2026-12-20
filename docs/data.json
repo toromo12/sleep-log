@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-19T11:08:56+09:00",
-  "date": "2026-12-19",
+  "generated_at": "2026-12-20T15:20:05+09:00",
+  "date": "2026-12-20",
   "timezone": "Asia/Tokyo",
   "update_slot": "morning",
   "update_slot_label": "朝",
@@ -15,61 +15,60 @@
     "wind_down_before_min": 30
   },
   "recommendation": {
-    "bedtime": "01:35",
-    "wind_down_time": "01:05",
-    "target_wake_time": "09:30",
-    "target_wake_date": "2026-12-20",
-    "is_weekend_tomorrow": true,
-    "recommended_sleep_min": 475,
-    "debt_repay_min": 25,
+    "bedtime": "00:30",
+    "wind_down_time": "00:00",
+    "target_wake_time": "08:00",
+    "target_wake_date": "2026-12-21",
+    "is_weekend_tomorrow": false,
+    "recommended_sleep_min": 450,
+    "debt_repay_min": 0,
     "quality_bonus_min": 0,
     "quality_bonus_reasons": [],
     "status": {
-      "key": "accumulating",
-      "label": "負債蓄積中",
-      "color": "#fb923c",
-      "comment": "直近3日間で62分の睡眠負債があります。今夜は25分前倒しして早めに休みましょう。"
+      "key": "good",
+      "label": "良好",
+      "color": "#34d399",
+      "comment": "睡眠量・リズムともに良好です。このペースをキープしましょう。"
     }
   },
   "latest_sleep": {
-    "date": "2026-12-18",
-    "bedtime": "00:19",
-    "wake_time": "08:14",
-    "midpoint": "04:16",
-    "sleep_min": 468,
+    "date": "2026-12-19",
+    "bedtime": "02:07",
+    "wake_time": "09:53",
+    "midpoint": "06:00",
+    "sleep_min": 460,
     "target_sleep_min": 450,
-    "achievement_pct": 104.0,
+    "achievement_pct": 102.2,
     "stars": 5,
     "star_factors": [
       {
-        "label": "睡眠量 104%",
+        "label": "睡眠量 102%",
         "tone": "good"
       },
       {
-        "label": "深睡眠 32% (+1)",
+        "label": "深睡眠 27% (+1)",
         "tone": "good"
+      },
+      {
+        "label": "時差ボケ 1時間20分",
+        "tone": "warn"
       }
     ],
     "has_stages": true,
-    "deep_ratio_pct": 31.8,
+    "deep_ratio_pct": 26.7,
     "stages": {
-      "deep_min": 149,
-      "light_min": 213,
-      "rem_min": 106,
-      "awake_min": 7
+      "deep_min": 123,
+      "light_min": 241,
+      "rem_min": 96,
+      "awake_min": 6
     },
     "session_count": 1
   },
   "debt": {
     "lookback_days": 3,
-    "total_debt_min": 62,
+    "total_debt_min": 0,
     "days_with_data": 2,
     "daily_breakdown": [
-      {
-        "date": "2026-12-17",
-        "sleep_min": 388,
-        "debt_min": 62
-      },
       {
         "date": "2026-12-18",
         "sleep_min": 468,
@@ -77,6 +76,11 @@
       },
       {
         "date": "2026-12-19",
+        "sleep_min": 460,
+        "debt_min": 0
+      },
+      {
+        "date": "2026-12-20",
         "sleep_min": null,
         "debt_min": null
       }
@@ -84,83 +88,74 @@
   },
   "rhythm": {
     "weekday_midpoint": "04:40",
-    "weekend_midpoint": null,
+    "weekend_midpoint": "06:00",
     "weekday_count": 3,
-    "weekend_count": 0,
-    "social_jetlag_min": null,
-    "social_jetlag_level": "insufficient",
-    "social_jetlag_label": "計測中",
-    "social_jetlag_color": "#94a3b8",
-    "social_jetlag_note": "平日と休日の両方の睡眠記録が揃うと、社会的時差ボケを自動算出します。",
+    "weekend_count": 1,
+    "social_jetlag_min": 80,
+    "social_jetlag_level": "caution",
+    "social_jetlag_label": "やや時差ボケ",
+    "social_jetlag_color": "#fbbf24",
+    "social_jetlag_note": "平日と休日のズレが1時間以上あります。休日は遅起きだけでなく「早寝遅起き」を意識しましょう。",
     "caution_threshold_min": 60,
     "warning_threshold_min": 120,
-    "midpoint_spread_min": 39,
-    "regularity_label": "規則的",
-    "avg_sleep_7d_min": 422,
-    "repay_days_estimate": 5
+    "midpoint_spread_min": 104,
+    "regularity_label": "やや変動",
+    "avg_sleep_7d_min": 431,
+    "repay_days_estimate": 0
   },
   "action_timeline": [
     {
       "key": "caffeine",
-      "time": "19:35",
+      "time": "18:30",
       "title": "カフェイン終了",
       "detail": "就寝6時間前まで（コーヒー・緑茶・エナジードリンク）"
     },
     {
       "key": "dinner",
-      "time": "21:35",
+      "time": "20:30",
       "title": "夕食を終える目安",
       "detail": "就寝4時間前までに消化を落ち着かせる（寝酒はNG）"
     },
     {
       "key": "bath",
-      "time": "00:05",
+      "time": "23:00",
       "title": "入浴（40℃・10〜15分）",
       "detail": "就寝90分前までに浸かり、深部体温の放熱で自然な眠気へ"
     },
     {
       "key": "wind_down",
-      "time": "01:05",
+      "time": "00:00",
       "title": "消灯・入眠ルーティン",
       "detail": "就寝30分前にスマホ終了・照明を暖色/暗めへ"
     },
     {
       "key": "bedtime",
-      "time": "01:35",
+      "time": "00:30",
       "title": "推奨就寝時刻",
       "detail": "寝室は「暗い・静か・快適温度」に整えて就寝"
     },
     {
       "key": "morning_light",
-      "time": "09:30",
+      "time": "08:00",
       "title": "起床＆朝の太陽光を浴びる",
       "detail": "起床後すぐカーテンを開け、体内時計をリセット"
     }
   ],
   "yanagisawa_advice": [
     {
-      "principle": "睡眠負債の返済",
-      "title": "負債 62分は週末1日では完済できません",
-      "body": "1時間の睡眠負債を返すには約4日かかるとされます（目安：約5日）。睡眠は貯金できないため、今夜から毎日少しずつ前倒しして返済しましょう。",
+      "principle": "早寝遅起き",
+      "title": "睡眠リズムに 1時間20分 のズレが出ています",
+      "body": "理想は平日と休日のズレを1時間未満に収めることです。休日前夜も夜更かしを控え、起床時刻の差を縮めてみましょう。",
       "tone": "warn"
     },
     {
-      "principle": "休日前夜のコツ",
-      "title": "明日は休日：夜更かしせず早寝でリカバリー",
-      "body": "休日前につい夜更かしすると月曜の朝がつらくなります。今夜いつもより早めに眠れば、体内時計を崩さずにしっかり回復できます。",
+      "principle": "睡眠は減点法",
+      "title": "毎晩同じ入眠ルーティンで脳に眠る合図を",
+      "body": "照明を落とす・歯磨き・ストレッチなど就寝前の手順を一定にすると、自然と眠気が訪れやすくなります。",
       "tone": "info"
     }
   ],
   "history_7d": [
-    {
-      "date": "2026-12-13",
-      "label": "12/13(日)",
-      "sleep_min": null,
-      "achievement_pct": null,
-      "midpoint": null,
-      "has_data": false,
-      "stages": null
-    },
     {
       "date": "2026-12-14",
       "label": "12/14(月)",
@@ -224,6 +219,20 @@
     {
       "date": "2026-12-19",
       "label": "12/19(土)",
+      "sleep_min": 460,
+      "achievement_pct": 102.2,
+      "midpoint": "06:00",
+      "has_data": true,
+      "stages": {
+        "deep_min": 123,
+        "light_min": 241,
+        "rem_min": 96,
+        "awake_min": 6
+      }
+    },
+    {
+      "date": "2026-12-20",
+      "label": "12/20(日)",
       "sleep_min": null,
       "achievement_pct": null,
       "midpoint": null,
@@ -282,10 +291,27 @@
         "awake_min": 7
       },
       "session_count": 1
+    },
+    {
+      "date": "2026-12-19",
+      "bedtime": "02:07",
+      "wake_time": "09:53",
+      "midpoint": "06:00",
+      "sleep_min": 460,
+      "achievement_pct": 102.2,
+      "has_stages": true,
+      "deep_ratio_pct": 26.7,
+      "stages": {
+        "deep_min": 123,
+        "light_min": 241,
+        "rem_min": 96,
+        "awake_min": 6
+      },
+      "session_count": 1
     }
   ],
   "notification_preview": {
-    "title": "☀️ おはよう！昨夜の睡眠は 7時間48分（⭐⭐⭐⭐⭐）",
-    "body": "達成率 104%｜負債 -62分｜今夜の就寝目安 01:35"
+    "title": "☀️ おはよう！昨夜の睡眠は 7時間40分（⭐⭐⭐⭐⭐）",
+    "body": "達成率 102%｜負債 0分｜今夜の就寝目安 00:30"
   }
 }
